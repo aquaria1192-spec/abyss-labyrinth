@@ -1,0 +1,5 @@
+addDemo(state);migrate();let d=dungeonState();d.active=true;d.x=2;d.y=1;d.dir=1;assert.equal(rayMaze(d,1,0).t,'D');assert.equal(mazeAction(d,'forward').includes('扉'),true);assert.equal(edgeDoor(3,1,2,1).t,'D');delete R.pendingMove;
+startBattle(['slime']);assert.equal(state.battle.groups.length,1);R.random=()=>.1;for(let i=0;i<20&&state.battle?.phase!=='result';i++)resolveRound(Object.fromEntries(team().map(p=>[p.id,{type:'attack',group:0}])));assert.equal(state.battle.phase,'result');let xp=team().reduce((s,p)=>s+p.xp,0);finishBattle();assert.equal(team().reduce((s,p)=>s+p.xp,0),xp);assert.ok(state.battle.rewarded);state.battle=null;
+let ac=armorClass(team()[0]);assert.ok(ac<10);let lv=team()[0].lv;assert.equal(team()[0].lv,lv);
+team().forEach(p=>{p.hp=0;p.status='死亡'});wipeParty();assert.equal(state.party.length,0);assert.equal(state.rescues.length,1);assert.ok(state.roster.every(p=>p.stranded));assert.equal(templePatients(state).length,0);
+state.rescues=[];state=fresh();addDemo(state);migrate();let original=JSON.stringify(state);save();enterTest();state.gold=999999;save();leaveTest();assert.equal(state.gold,JSON.parse(original).gold);

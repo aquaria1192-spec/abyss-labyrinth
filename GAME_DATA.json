@@ -1,0 +1,1841 @@
+{
+  "version": "1.40",
+  "eliteSprites": {
+    "graveSkeleton": 0,
+    "templeMage": 1,
+    "elderWraith": 2
+  },
+  "enemies": [
+    {
+      "id": "slime",
+      "name": "スライム",
+      "hp": 8,
+      "power": 3,
+      "ac": 8,
+      "speed": 3,
+      "xp": 96,
+      "gold": 14,
+      "sprite": 0,
+      "floor": 1,
+      "weight": 3,
+      "max": 4,
+      "defense": 0,
+      "undead": false,
+      "resist": {},
+      "drop": "potion"
+    },
+    {
+      "id": "rat",
+      "name": "ジャイアントラット",
+      "hp": 6,
+      "power": 3,
+      "ac": 8,
+      "speed": 9,
+      "xp": 88,
+      "gold": 12,
+      "sprite": 1,
+      "floor": 1,
+      "weight": 3,
+      "max": 4,
+      "defense": 0,
+      "undead": false,
+      "resist": {},
+      "drop": "potion"
+    },
+    {
+      "id": "bat",
+      "name": "ジャイアントバット",
+      "hp": 5,
+      "power": 2,
+      "ac": 7,
+      "speed": 12,
+      "xp": 88,
+      "gold": 12,
+      "sprite": 2,
+      "floor": 1,
+      "weight": 3,
+      "max": 4,
+      "defense": 0,
+      "undead": false,
+      "resist": {},
+      "drop": "potion"
+    },
+    {
+      "id": "kobold",
+      "name": "コボルド",
+      "hp": 9,
+      "power": 4,
+      "ac": 7,
+      "speed": 7,
+      "xp": 136,
+      "gold": 20,
+      "sprite": 3,
+      "floor": 1,
+      "weight": 3,
+      "max": 2,
+      "defense": 0,
+      "undead": false,
+      "resist": {},
+      "drop": "potion"
+    },
+    {
+      "id": "goblin",
+      "name": "ゴブリン",
+      "hp": 11,
+      "power": 4,
+      "ac": 7,
+      "speed": 6,
+      "xp": 160,
+      "gold": 24,
+      "sprite": 4,
+      "floor": 1,
+      "weight": 3,
+      "max": 2,
+      "defense": 0,
+      "undead": false,
+      "resist": {},
+      "drop": "potion"
+    },
+    {
+      "id": "skeleton",
+      "name": "スケルトン",
+      "hp": 13,
+      "power": 5,
+      "ac": 6,
+      "speed": 6,
+      "xp": 192,
+      "gold": 28,
+      "sprite": 5,
+      "floor": 1,
+      "weight": 1,
+      "max": 2,
+      "defense": 0,
+      "undead": true,
+      "resist": {},
+      "drop": "potion"
+    },
+    {
+      "id": "zombie",
+      "name": "ゾンビ",
+      "hp": 18,
+      "power": 5,
+      "ac": 8,
+      "speed": 3,
+      "xp": 220,
+      "gold": 30,
+      "sprite": 6,
+      "floor": 1,
+      "weight": 1,
+      "max": 2,
+      "defense": 0,
+      "undead": true,
+      "resist": {},
+      "drop": "potion"
+    },
+    {
+      "id": "orc",
+      "name": "オーク",
+      "hp": 20,
+      "power": 6,
+      "ac": 6,
+      "speed": 7,
+      "xp": 260,
+      "gold": 36,
+      "sprite": 7,
+      "floor": 1,
+      "weight": 1,
+      "max": 2,
+      "defense": 0,
+      "undead": false,
+      "resist": {},
+      "drop": "potion"
+    },
+    {
+      "id": "wolf",
+      "name": "ウルフ",
+      "hp": 13,
+      "power": 5,
+      "ac": 7,
+      "speed": 12,
+      "xp": 192,
+      "gold": 24,
+      "sprite": 8,
+      "floor": 1,
+      "weight": 1,
+      "max": 2,
+      "defense": 0,
+      "undead": false,
+      "resist": {},
+      "drop": "potion"
+    },
+    {
+      "id": "bandit",
+      "name": "バンディット",
+      "hp": 16,
+      "power": 5,
+      "ac": 6,
+      "speed": 10,
+      "xp": 240,
+      "gold": 38,
+      "sprite": 9,
+      "floor": 1,
+      "weight": 1,
+      "max": 2,
+      "defense": 0,
+      "undead": false,
+      "resist": {},
+      "drop": "potion"
+    },
+    {
+      "defense": 0,
+      "resist": {
+        "光": 1.6,
+        "闇": 0.3
+      },
+      "drop": "potion",
+      "id": "wraith",
+      "name": "墓地の亡霊",
+      "floor": 2,
+      "hp": 28,
+      "power": 8,
+      "ac": 5,
+      "speed": 11,
+      "xp": 480,
+      "gold": 65,
+      "sprite": 10,
+      "max": 3,
+      "weight": 2,
+      "undead": true,
+      "inflict": "paralysis"
+    },
+    {
+      "defense": 0,
+      "resist": {
+        "光": 1.3,
+        "闇": 0.5
+      },
+      "drop": "potion",
+      "id": "necromancer",
+      "name": "墓守の術師",
+      "floor": 2,
+      "hp": 26,
+      "power": 8,
+      "ac": 6,
+      "speed": 10,
+      "xp": 540,
+      "gold": 75,
+      "sprite": 11,
+      "max": 2,
+      "weight": 2,
+      "magic": "single",
+      "inflict": "poison"
+    },
+    {
+      "defense": 0,
+      "resist": {
+        "光": 1.6
+      },
+      "drop": "potion",
+      "id": "graveSkeleton",
+      "name": "古墓の骸骨兵",
+      "floor": 2,
+      "hp": 25,
+      "power": 8,
+      "ac": 4,
+      "speed": 9,
+      "xp": 400,
+      "gold": 50,
+      "sprite": 5,
+      "max": 4,
+      "weight": 3,
+      "undead": true
+    },
+    {
+      "defense": 0,
+      "resist": {
+        "火": 0.5,
+        "氷": 0.5,
+        "雷": 1.5
+      },
+      "drop": "potion",
+      "id": "golemEnemy",
+      "name": "神殿の石像",
+      "floor": 3,
+      "hp": 58,
+      "power": 12,
+      "ac": 2,
+      "speed": 6,
+      "xp": 960,
+      "gold": 120,
+      "sprite": 12,
+      "max": 2,
+      "weight": 3
+    },
+    {
+      "defense": 0,
+      "resist": {
+        "闇": 0.4,
+        "光": 1.4
+      },
+      "drop": "potion",
+      "id": "templeMage",
+      "name": "神殿の魔導師",
+      "floor": 3,
+      "hp": 42,
+      "power": 12,
+      "ac": 4,
+      "speed": 14,
+      "xp": 1040,
+      "gold": 140,
+      "sprite": 11,
+      "max": 3,
+      "weight": 2,
+      "magic": "group",
+      "inflict": "silence"
+    },
+    {
+      "defense": 0,
+      "resist": {
+        "闇": 0,
+        "光": 1.8
+      },
+      "drop": "potion",
+      "id": "elderWraith",
+      "name": "深淵の怨霊",
+      "floor": 3,
+      "hp": 48,
+      "power": 13,
+      "ac": 3,
+      "speed": 13,
+      "xp": 1120,
+      "gold": 150,
+      "sprite": 10,
+      "max": 3,
+      "weight": 2,
+      "undead": true,
+      "magic": "single",
+      "inflict": "confuse"
+    },
+    {
+      "defense": 0,
+      "resist": {
+        "火": 0.7,
+        "氷": 1.3,
+        "sleep": 0.2,
+        "paralysis": 0.1
+      },
+      "drop": "potion",
+      "id": "jailer",
+      "name": "封印の獄卒",
+      "floor": 1,
+      "hp": 75,
+      "power": 8,
+      "ac": 6,
+      "speed": 7,
+      "xp": 600,
+      "gold": 360,
+      "sprite": 13,
+      "max": 1,
+      "weight": 0,
+      "boss": true,
+      "pattern": "heavy"
+    },
+    {
+      "defense": 0,
+      "resist": {
+        "闇": 0.2,
+        "光": 1.6,
+        "sleep": 0,
+        "paralysis": 0
+      },
+      "drop": "potion",
+      "id": "graveLord",
+      "name": "灰冠の王",
+      "floor": 2,
+      "hp": 190,
+      "power": 13,
+      "ac": 3,
+      "speed": 12,
+      "xp": 1800,
+      "gold": 1000,
+      "sprite": 14,
+      "max": 1,
+      "weight": 0,
+      "boss": true,
+      "undead": true,
+      "magic": "group",
+      "inflict": "paralysis",
+      "pattern": "drain"
+    },
+    {
+      "defense": 0,
+      "resist": {
+        "火": 0.4,
+        "闇": 0.4,
+        "氷": 1.5,
+        "sleep": 0,
+        "paralysis": 0
+      },
+      "drop": "potion",
+      "id": "abyssDragon",
+      "name": "深淵の古竜",
+      "floor": 3,
+      "hp": 420,
+      "power": 19,
+      "ac": 0,
+      "speed": 15,
+      "xp": 4500,
+      "gold": 2400,
+      "sprite": 15,
+      "max": 1,
+      "weight": 0,
+      "boss": true,
+      "magic": "group",
+      "pattern": "breath"
+    }
+  ],
+  "spells": [
+    {
+      "id": "fire",
+      "name": "ファイア",
+      "school": "魔術師系",
+      "level": 1,
+      "target": "enemy",
+      "effect": "damage",
+      "power": 14,
+      "element": "火",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "ファイア：属性攻撃"
+    },
+    {
+      "id": "sleep",
+      "name": "スリープ",
+      "school": "魔術師系",
+      "level": 1,
+      "target": "enemyGroup",
+      "effect": "sleep",
+      "power": 0,
+      "element": "無",
+      "success": 0.75,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "スリープ：敵1グループを眠らせる"
+    },
+    {
+      "id": "shield",
+      "name": "シールド",
+      "school": "魔術師系",
+      "level": 1,
+      "target": "ally",
+      "effect": "ac",
+      "power": 2,
+      "element": "無",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 5,
+      "cost": 1,
+      "description": "シールド：ACを低下"
+    },
+    {
+      "id": "ice",
+      "name": "アイス",
+      "school": "魔術師系",
+      "level": 2,
+      "target": "enemy",
+      "effect": "damage",
+      "power": 22,
+      "element": "氷",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "アイス：属性攻撃"
+    },
+    {
+      "id": "blind",
+      "name": "ブラインド",
+      "school": "魔術師系",
+      "level": 2,
+      "target": "enemyGroup",
+      "effect": "blind",
+      "power": 0,
+      "element": "闇",
+      "success": 0.75,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "ブラインド：命中率を低下"
+    },
+    {
+      "id": "mapping",
+      "name": "マッピング",
+      "school": "魔術師系",
+      "level": 2,
+      "target": "map",
+      "effect": "map",
+      "power": 0,
+      "element": "無",
+      "success": 1,
+      "scenes": [
+        "explore"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "マッピング：周囲5×5の通路を記録"
+    },
+    {
+      "id": "thunder",
+      "name": "サンダー",
+      "school": "魔術師系",
+      "level": 3,
+      "target": "enemy",
+      "effect": "damage",
+      "power": 34,
+      "element": "雷",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "サンダー：属性攻撃"
+    },
+    {
+      "id": "fireball",
+      "name": "ファイアボール",
+      "school": "魔術師系",
+      "level": 3,
+      "target": "enemyGroup",
+      "effect": "damage",
+      "power": 22,
+      "element": "火",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "ファイアボール：属性攻撃"
+    },
+    {
+      "id": "silence",
+      "name": "サイレンス",
+      "school": "魔術師系",
+      "level": 3,
+      "target": "enemyGroup",
+      "effect": "silence",
+      "power": 0,
+      "element": "風",
+      "success": 0.75,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "サイレンス：魔法を封印"
+    },
+    {
+      "id": "blizzard",
+      "name": "ブリザード",
+      "school": "魔術師系",
+      "level": 4,
+      "target": "enemyGroup",
+      "effect": "damage",
+      "power": 36,
+      "element": "氷",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "ブリザード：属性攻撃"
+    },
+    {
+      "id": "haste",
+      "name": "ヘイスト",
+      "school": "魔術師系",
+      "level": 4,
+      "target": "party",
+      "effect": "haste",
+      "power": 4,
+      "element": "風",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 5,
+      "cost": 1,
+      "description": "ヘイスト：素早さを上昇"
+    },
+    {
+      "id": "teleport",
+      "name": "テレポート",
+      "school": "魔術師系",
+      "level": 4,
+      "target": "map",
+      "effect": "teleport",
+      "power": 0,
+      "element": "無",
+      "success": 1,
+      "scenes": [
+        "explore"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "テレポート：探索済みの安全なマスへ転移"
+    },
+    {
+      "id": "storm",
+      "name": "サンダーストーム",
+      "school": "魔術師系",
+      "level": 5,
+      "target": "allEnemies",
+      "effect": "damage",
+      "power": 40,
+      "element": "雷",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "サンダーストーム：属性攻撃"
+    },
+    {
+      "id": "paralyze",
+      "name": "パラライズ",
+      "school": "魔術師系",
+      "level": 5,
+      "target": "enemyGroup",
+      "effect": "paralysis",
+      "power": 0,
+      "element": "土",
+      "success": 0.75,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "パラライズ：麻痺させる"
+    },
+    {
+      "id": "inferno",
+      "name": "インフェルノ",
+      "school": "魔術師系",
+      "level": 6,
+      "target": "allEnemies",
+      "effect": "damage",
+      "power": 55,
+      "element": "火",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "インフェルノ：属性攻撃"
+    },
+    {
+      "id": "death",
+      "name": "デス",
+      "school": "魔術師系",
+      "level": 6,
+      "target": "enemy",
+      "effect": "death",
+      "power": 0,
+      "element": "闇",
+      "success": 0.4,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "デス：即死判定"
+    },
+    {
+      "id": "meteor",
+      "name": "メテオ",
+      "school": "魔術師系",
+      "level": 7,
+      "target": "allEnemies",
+      "effect": "damage",
+      "power": 72,
+      "element": "土",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "メテオ：属性攻撃"
+    },
+    {
+      "id": "ultima",
+      "name": "アルテマ",
+      "school": "魔術師系",
+      "level": 7,
+      "target": "allEnemies",
+      "effect": "damage",
+      "power": 90,
+      "element": "無",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "アルテマ：属性攻撃"
+    },
+    {
+      "id": "heal",
+      "name": "ヒール",
+      "school": "僧侶系",
+      "level": 1,
+      "target": "ally",
+      "effect": "heal",
+      "power": 14,
+      "element": "光",
+      "success": 1,
+      "scenes": [
+        "battle",
+        "explore"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "ヒール：HPを回復"
+    },
+    {
+      "id": "protect",
+      "name": "プロテクト",
+      "school": "僧侶系",
+      "level": 1,
+      "target": "ally",
+      "effect": "ac",
+      "power": 2,
+      "element": "光",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 5,
+      "cost": 1,
+      "description": "プロテクト：ACを低下"
+    },
+    {
+      "id": "light",
+      "name": "ホーリーライト",
+      "school": "僧侶系",
+      "level": 1,
+      "target": "enemy",
+      "effect": "holy",
+      "power": 15,
+      "element": "光",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "ホーリーライト：光属性攻撃。不死系には威力2倍"
+    },
+    {
+      "id": "curePoison",
+      "name": "キュアポイズン",
+      "school": "僧侶系",
+      "level": 2,
+      "target": "ally",
+      "effect": "curePoison",
+      "power": 0,
+      "element": "光",
+      "success": 1,
+      "scenes": [
+        "battle",
+        "explore"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "キュアポイズン：毒を解除"
+    },
+    {
+      "id": "bless",
+      "name": "ブレス",
+      "school": "僧侶系",
+      "level": 2,
+      "target": "party",
+      "effect": "attack",
+      "power": 3,
+      "element": "光",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 5,
+      "cost": 1,
+      "description": "ブレス：攻撃力を上昇"
+    },
+    {
+      "id": "holy",
+      "name": "ホーリー",
+      "school": "僧侶系",
+      "level": 2,
+      "target": "enemy",
+      "effect": "holy",
+      "power": 25,
+      "element": "光",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "ホーリー：光属性攻撃。不死系には威力2倍"
+    },
+    {
+      "id": "hiHeal",
+      "name": "ハイヒール",
+      "school": "僧侶系",
+      "level": 3,
+      "target": "ally",
+      "effect": "heal",
+      "power": 35,
+      "element": "光",
+      "success": 1,
+      "scenes": [
+        "battle",
+        "explore"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "ハイヒール：HPを回復"
+    },
+    {
+      "id": "cureParalysis",
+      "name": "キュアパラライズ",
+      "school": "僧侶系",
+      "level": 3,
+      "target": "ally",
+      "effect": "cureParalysis",
+      "power": 0,
+      "element": "光",
+      "success": 1,
+      "scenes": [
+        "battle",
+        "explore"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "キュアパラライズ：麻痺を解除"
+    },
+    {
+      "id": "barrier",
+      "name": "バリア",
+      "school": "僧侶系",
+      "level": 3,
+      "target": "party",
+      "effect": "resist",
+      "power": 0.4,
+      "element": "光",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 5,
+      "cost": 1,
+      "description": "バリア：属性ダメージを軽減"
+    },
+    {
+      "id": "groupHeal",
+      "name": "グループヒール",
+      "school": "僧侶系",
+      "level": 4,
+      "target": "party",
+      "effect": "heal",
+      "power": 25,
+      "element": "光",
+      "success": 1,
+      "scenes": [
+        "battle",
+        "explore"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "グループヒール：HPを回復"
+    },
+    {
+      "id": "recovery",
+      "name": "リカバリー",
+      "school": "僧侶系",
+      "level": 4,
+      "target": "ally",
+      "effect": "recovery",
+      "power": 0,
+      "element": "光",
+      "success": 1,
+      "scenes": [
+        "battle",
+        "explore"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "リカバリー：石化・麻痺・毒などを解除"
+    },
+    {
+      "id": "fullHeal",
+      "name": "フルヒール",
+      "school": "僧侶系",
+      "level": 5,
+      "target": "ally",
+      "effect": "heal",
+      "power": 999,
+      "element": "光",
+      "success": 1,
+      "scenes": [
+        "battle",
+        "explore"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "フルヒール：HPを回復"
+    },
+    {
+      "id": "cross",
+      "name": "ホーリークロス",
+      "school": "僧侶系",
+      "level": 5,
+      "target": "enemyGroup",
+      "effect": "holy",
+      "power": 44,
+      "element": "光",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "ホーリークロス：光属性攻撃。不死系には威力2倍"
+    },
+    {
+      "id": "resurrection",
+      "name": "リザレクション",
+      "school": "僧侶系",
+      "level": 6,
+      "target": "ally",
+      "effect": "revive",
+      "power": 0,
+      "element": "光",
+      "success": 1,
+      "scenes": [
+        "battle",
+        "explore"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "リザレクション：死亡者を蘇生（失敗で灰化）"
+    },
+    {
+      "id": "greatHeal",
+      "name": "グレートヒール",
+      "school": "僧侶系",
+      "level": 6,
+      "target": "party",
+      "effect": "heal",
+      "power": 65,
+      "element": "光",
+      "success": 1,
+      "scenes": [
+        "battle",
+        "explore"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "グレートヒール：HPを回復"
+    },
+    {
+      "id": "divineHeal",
+      "name": "ディバインヒール",
+      "school": "僧侶系",
+      "level": 7,
+      "target": "party",
+      "effect": "heal",
+      "power": 999,
+      "element": "光",
+      "success": 1,
+      "scenes": [
+        "battle",
+        "explore"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "ディバインヒール：HPを回復"
+    },
+    {
+      "id": "miracle",
+      "name": "ミラクル",
+      "school": "僧侶系",
+      "level": 7,
+      "target": "party",
+      "effect": "miracle",
+      "power": 999,
+      "element": "光",
+      "success": 1,
+      "scenes": [
+        "battle",
+        "explore"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "ミラクル：全員のHP・状態を回復し死亡者を蘇生判定"
+    },
+    {
+      "id": "summonWolf",
+      "name": "ウルフ",
+      "school": "召喚系",
+      "level": 1,
+      "target": "party",
+      "effect": "summon",
+      "power": 9,
+      "element": "無",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 4,
+      "cost": 1,
+      "description": "ウルフ：使い魔を4ターン召喚。1人1体まで"
+    },
+    {
+      "id": "golem",
+      "name": "ゴーレム",
+      "school": "召喚系",
+      "level": 2,
+      "target": "party",
+      "effect": "summon",
+      "power": 16,
+      "element": "土",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 4,
+      "cost": 1,
+      "description": "ゴーレム：使い魔を4ターン召喚。1人1体まで"
+    },
+    {
+      "id": "salamander",
+      "name": "サラマンダー",
+      "school": "召喚系",
+      "level": 3,
+      "target": "party",
+      "effect": "summon",
+      "power": 23,
+      "element": "火",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 4,
+      "cost": 1,
+      "description": "サラマンダー：使い魔を4ターン召喚。1人1体まで"
+    },
+    {
+      "id": "undine",
+      "name": "ウンディーネ",
+      "school": "召喚系",
+      "level": 3,
+      "target": "party",
+      "effect": "summon",
+      "power": 23,
+      "element": "氷",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 4,
+      "cost": 1,
+      "description": "ウンディーネ：使い魔を4ターン召喚。1人1体まで"
+    },
+    {
+      "id": "sylph",
+      "name": "シルフ",
+      "school": "召喚系",
+      "level": 4,
+      "target": "party",
+      "effect": "summon",
+      "power": 30,
+      "element": "風",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 4,
+      "cost": 1,
+      "description": "シルフ：使い魔を4ターン召喚。1人1体まで"
+    },
+    {
+      "id": "gnome",
+      "name": "ノーム",
+      "school": "召喚系",
+      "level": 4,
+      "target": "party",
+      "effect": "summon",
+      "power": 30,
+      "element": "土",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 4,
+      "cost": 1,
+      "description": "ノーム：使い魔を4ターン召喚。1人1体まで"
+    },
+    {
+      "id": "demon",
+      "name": "デーモン",
+      "school": "召喚系",
+      "level": 5,
+      "target": "party",
+      "effect": "summon",
+      "power": 40,
+      "element": "闇",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 4,
+      "cost": 1,
+      "description": "デーモン：使い魔を4ターン召喚。1人1体まで"
+    },
+    {
+      "id": "phoenix",
+      "name": "フェニックス",
+      "school": "召喚系",
+      "level": 6,
+      "target": "party",
+      "effect": "summon",
+      "power": 50,
+      "element": "火",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 4,
+      "cost": 1,
+      "description": "フェニックス：使い魔を4ターン召喚。1人1体まで"
+    },
+    {
+      "id": "dragon",
+      "name": "エンシェントドラゴン",
+      "school": "召喚系",
+      "level": 7,
+      "target": "party",
+      "effect": "summon",
+      "power": 68,
+      "element": "雷",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 4,
+      "cost": 1,
+      "description": "エンシェントドラゴン：使い魔を4ターン召喚。1人1体まで"
+    },
+    {
+      "id": "dark",
+      "name": "ダーク",
+      "school": "暗黒系",
+      "level": 1,
+      "target": "enemy",
+      "effect": "damage",
+      "power": 16,
+      "element": "闇",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "ダーク：属性攻撃"
+    },
+    {
+      "id": "curse",
+      "name": "カース",
+      "school": "暗黒系",
+      "level": 2,
+      "target": "enemyGroup",
+      "effect": "curse",
+      "power": 3,
+      "element": "闇",
+      "success": 0.75,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "カース：敵のACを上昇"
+    },
+    {
+      "id": "drain",
+      "name": "ドレイン",
+      "school": "暗黒系",
+      "level": 3,
+      "target": "enemy",
+      "effect": "drain",
+      "power": 30,
+      "element": "闇",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "ドレイン：攻撃して使用者のHPを吸収回復"
+    },
+    {
+      "id": "darkWave",
+      "name": "ダークウェーブ",
+      "school": "暗黒系",
+      "level": 4,
+      "target": "enemyGroup",
+      "effect": "damage",
+      "power": 35,
+      "element": "闇",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "ダークウェーブ：属性攻撃"
+    },
+    {
+      "id": "bloodSword",
+      "name": "ブラッドソード",
+      "school": "暗黒系",
+      "level": 5,
+      "target": "ally",
+      "effect": "blood",
+      "power": 10,
+      "element": "闇",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 5,
+      "cost": 1,
+      "description": "ブラッドソード：攻撃力上昇・与ダメージの一部を吸収"
+    },
+    {
+      "id": "soulDrain",
+      "name": "ソウルドレイン",
+      "school": "暗黒系",
+      "level": 6,
+      "target": "enemyGroup",
+      "effect": "drain",
+      "power": 45,
+      "element": "闇",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "ソウルドレイン：攻撃して使用者のHPを吸収回復"
+    },
+    {
+      "id": "apocalypse",
+      "name": "アポカリプス",
+      "school": "暗黒系",
+      "level": 7,
+      "target": "allEnemies",
+      "effect": "damage",
+      "power": 85,
+      "element": "闇",
+      "success": 1,
+      "scenes": [
+        "battle"
+      ],
+      "duration": 3,
+      "cost": 1,
+      "description": "アポカリプス：属性攻撃"
+    }
+  ],
+  "items": [
+    {
+      "id": "dagger",
+      "name": "短剣",
+      "type": "武器",
+      "slot": "weapon",
+      "price": 10,
+      "power": 3,
+      "jobs": "*",
+      "stock": -1,
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "rarity": 1,
+      "acBonus": 0
+    },
+    {
+      "id": "staff",
+      "name": "杖",
+      "type": "武器",
+      "slot": "weapon",
+      "price": 10,
+      "power": 2,
+      "jobs": "*",
+      "stock": -1,
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "rarity": 1,
+      "acBonus": 0
+    },
+    {
+      "id": "sword",
+      "name": "長剣",
+      "type": "武器",
+      "slot": "weapon",
+      "price": 25,
+      "power": 8,
+      "jobs": "戦士 侍 君主 暗黒騎士 狩人 忍者",
+      "stock": -1,
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "rarity": 1,
+      "acBonus": 0
+    },
+    {
+      "id": "mace",
+      "name": "メイス",
+      "type": "武器",
+      "slot": "weapon",
+      "price": 30,
+      "power": 6,
+      "jobs": "戦士 僧侶 司教 君主 暗黒騎士",
+      "stock": -1,
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "rarity": 1,
+      "acBonus": 0
+    },
+    {
+      "id": "axe",
+      "name": "戦斧",
+      "type": "武器",
+      "slot": "weapon",
+      "price": 40,
+      "power": 10,
+      "jobs": "戦士 君主 暗黒騎士",
+      "stock": -1,
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "rarity": 1,
+      "acBonus": 0
+    },
+    {
+      "id": "bow",
+      "name": "短弓",
+      "type": "武器",
+      "slot": "weapon",
+      "price": 35,
+      "power": 5,
+      "jobs": "戦士 盗賊 狩人 忍者 吟遊詩人",
+      "stock": -1,
+      "hit": 0,
+      "attacks": 1,
+      "range": 3,
+      "element": "無",
+      "rarity": 1,
+      "acBonus": 0
+    },
+    {
+      "id": "fist",
+      "name": "鉄の拳具",
+      "type": "武器",
+      "slot": "weapon",
+      "price": 30,
+      "power": 5,
+      "jobs": "格闘家 忍者",
+      "stock": -1,
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "rarity": 1,
+      "acBonus": 0
+    },
+    {
+      "id": "robe",
+      "name": "ローブ",
+      "type": "防具",
+      "slot": "armor",
+      "price": 15,
+      "power": 1,
+      "jobs": "*",
+      "stock": -1,
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "rarity": 1,
+      "acBonus": -1
+    },
+    {
+      "id": "leather",
+      "name": "革鎧",
+      "type": "防具",
+      "slot": "armor",
+      "price": 40,
+      "power": 2,
+      "jobs": "戦士 僧侶 盗賊 司教 侍 君主 忍者 狩人 格闘家 吟遊詩人 暗黒騎士 錬金術師",
+      "stock": -1,
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "rarity": 1,
+      "acBonus": -2
+    },
+    {
+      "id": "chain",
+      "name": "鎖帷子",
+      "type": "防具",
+      "slot": "armor",
+      "price": 90,
+      "power": 4,
+      "jobs": "戦士 僧侶 侍 君主 暗黒騎士",
+      "stock": -1,
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "rarity": 1,
+      "acBonus": -4
+    },
+    {
+      "id": "plate",
+      "name": "板金鎧",
+      "type": "防具",
+      "slot": "armor",
+      "price": 200,
+      "power": 6,
+      "jobs": "戦士 君主 暗黒騎士",
+      "stock": -1,
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "rarity": 1,
+      "acBonus": -6
+    },
+    {
+      "id": "shield",
+      "name": "小盾",
+      "type": "防具",
+      "slot": "shield",
+      "price": 20,
+      "power": 1,
+      "jobs": "戦士 僧侶 侍 君主 暗黒騎士 狩人",
+      "stock": -1,
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "rarity": 1,
+      "acBonus": -1
+    },
+    {
+      "id": "helmet",
+      "name": "鉄兜",
+      "type": "防具",
+      "slot": "head",
+      "price": 50,
+      "power": 2,
+      "jobs": "戦士 僧侶 侍 君主 暗黒騎士",
+      "stock": -1,
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "rarity": 1,
+      "acBonus": -2
+    },
+    {
+      "id": "gloves",
+      "name": "革手袋",
+      "type": "防具",
+      "slot": "hands",
+      "price": 15,
+      "power": 1,
+      "jobs": "*",
+      "stock": -1,
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "rarity": 1,
+      "acBonus": -1
+    },
+    {
+      "id": "potion",
+      "name": "回復薬",
+      "type": "道具",
+      "price": 50,
+      "stock": -1,
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "rarity": 1,
+      "acBonus": 0,
+      "use": "heal",
+      "power": 25,
+      "scenes": [
+        "battle",
+        "explore"
+      ]
+    },
+    {
+      "id": "antidote",
+      "name": "解毒薬",
+      "type": "道具",
+      "price": 30,
+      "stock": -1,
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "rarity": 1,
+      "acBonus": 0,
+      "use": "antidote",
+      "scenes": [
+        "battle",
+        "explore"
+      ]
+    },
+    {
+      "id": "fineSword",
+      "name": "長剣＋1",
+      "type": "武器",
+      "slot": "weapon",
+      "price": 500,
+      "power": 10,
+      "jobs": "戦士 侍 君主 暗黒騎士",
+      "stock": 0,
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "rarity": 2,
+      "acBonus": 0
+    },
+    {
+      "id": "cursedSword",
+      "name": "呪われた剣",
+      "type": "武器",
+      "slot": "weapon",
+      "price": 300,
+      "power": 2,
+      "jobs": "戦士 侍 君主 暗黒騎士",
+      "stock": 0,
+      "cursed": true,
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "rarity": 2,
+      "acBonus": 0
+    },
+    {
+      "id": "ringGuard",
+      "name": "守りの指輪",
+      "type": "装飾品",
+      "slot": "accessory",
+      "power": 1,
+      "price": 180,
+      "jobs": "*",
+      "stock": -1,
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "rarity": 1,
+      "acBonus": -1
+    },
+    {
+      "id": "silverBow",
+      "name": "銀の長弓",
+      "type": "武器",
+      "slot": "weapon",
+      "power": 12,
+      "range": 3,
+      "hit": 8,
+      "attacks": 1,
+      "element": "光",
+      "price": 650,
+      "jobs": "狩人 盗賊 戦士 忍者 吟遊詩人",
+      "stock": 2,
+      "rarity": 2,
+      "acBonus": 0
+    },
+    {
+      "id": "flameBlade",
+      "name": "炎の剣",
+      "type": "武器",
+      "slot": "weapon",
+      "power": 17,
+      "range": 1,
+      "element": "火",
+      "price": 1200,
+      "jobs": "戦士 侍 君主 暗黒騎士",
+      "stock": 1,
+      "rarity": 3,
+      "hit": 0,
+      "attacks": 1,
+      "acBonus": 0
+    },
+    {
+      "id": "elixir",
+      "name": "状態回復薬",
+      "type": "道具",
+      "price": 100,
+      "stock": -1,
+      "use": "recovery",
+      "scenes": [
+        "battle",
+        "explore"
+      ],
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "rarity": 1,
+      "acBonus": 0
+    },
+    {
+      "id": "bomb",
+      "name": "火炎瓶",
+      "type": "道具",
+      "price": 80,
+      "stock": -1,
+      "use": "damage",
+      "power": 24,
+      "element": "火",
+      "scenes": [
+        "battle"
+      ],
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "rarity": 1,
+      "acBonus": 0
+    },
+    {
+      "id": "scroll",
+      "name": "雷の巻物",
+      "type": "道具",
+      "price": 120,
+      "stock": -1,
+      "use": "damage",
+      "power": 36,
+      "element": "雷",
+      "scenes": [
+        "battle"
+      ],
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "rarity": 1,
+      "acBonus": 0
+    },
+    {
+      "id": "returnStone",
+      "name": "帰還石",
+      "type": "魔法アイテム",
+      "price": 200,
+      "stock": -1,
+      "use": "return",
+      "scenes": [
+        "explore"
+      ],
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "rarity": 1,
+      "acBonus": 0
+    },
+    {
+      "id": "smoke",
+      "name": "煙玉",
+      "type": "道具",
+      "price": 60,
+      "stock": -1,
+      "use": "escape",
+      "scenes": [
+        "battle"
+      ],
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "rarity": 1,
+      "acBonus": 0
+    },
+    {
+      "id": "ancientCharm",
+      "name": "古代の護符",
+      "type": "装飾品",
+      "slot": "accessory",
+      "power": 3,
+      "price": 2000,
+      "jobs": "*",
+      "stock": 0,
+      "rarity": 4,
+      "hit": 0,
+      "attacks": 1,
+      "range": 1,
+      "element": "無",
+      "acBonus": -3
+    }
+  ],
+  "skills": {
+    "戦士": {
+      "id": "onslaught",
+      "name": "連続斬り",
+      "description": "前衛から2回攻撃。通常攻撃もLv.5ごとに攻撃回数増加。",
+      "job": "戦士",
+      "inheritable": true
+    },
+    "魔術師": {
+      "id": "focus",
+      "name": "魔力集中",
+      "description": "自身の魔法威力を3ターン8増加。",
+      "job": "魔術師",
+      "inheritable": true
+    },
+    "僧侶": {
+      "id": "turnUndead",
+      "name": "聖なる祈り",
+      "description": "不死系の敵1グループに光のダメージ。",
+      "job": "僧侶",
+      "inheritable": true
+    },
+    "盗賊": {
+      "id": "ambush",
+      "name": "不意打ち",
+      "description": "後衛からも最前列の敵を狙う。罠の調査・解除に職業補正。",
+      "job": "盗賊",
+      "inheritable": true
+    },
+    "司教": {
+      "id": "ward",
+      "name": "魔除けの祈り",
+      "description": "味方全員の属性被害を3ターン30%軽減。探索メニューで鑑定。",
+      "job": "司教",
+      "inheritable": true
+    },
+    "侍": {
+      "id": "iaido",
+      "name": "居合斬り",
+      "description": "前衛から2回攻撃。魔術師系魔法をLv.4から習得。",
+      "job": "侍",
+      "inheritable": true
+    },
+    "君主": {
+      "id": "guard",
+      "name": "王者の守護",
+      "description": "味方全員のACを3ターン2低下。",
+      "job": "君主",
+      "inheritable": true
+    },
+    "忍者": {
+      "id": "assassinate",
+      "name": "急所突き",
+      "description": "最前列の敵を狙い20%で急所撃破（ボス無効）。回避・罠解除に補正。",
+      "job": "忍者",
+      "inheritable": true
+    },
+    "狩人": {
+      "id": "snipe",
+      "name": "狙撃",
+      "description": "弓で全敵グループを射程に収め2回攻撃。遭遇率を15%軽減。",
+      "job": "狩人",
+      "inheritable": true
+    },
+    "格闘家": {
+      "id": "flurry",
+      "name": "連打",
+      "description": "前衛から2回攻撃。素手威力・通常攻撃回数はレベルで増加。",
+      "job": "格闘家",
+      "inheritable": true
+    },
+    "吟遊詩人": {
+      "id": "song",
+      "name": "勇気の歌",
+      "description": "味方全員の攻撃力を3ターン4増加。",
+      "job": "吟遊詩人",
+      "inheritable": true
+    },
+    "暗黒騎士": {
+      "id": "bloodStrike",
+      "name": "暗黒斬り",
+      "description": "最大HPの10%を消費し敵1体に闇属性の強攻撃。",
+      "job": "暗黒騎士",
+      "inheritable": true
+    },
+    "召喚士": {
+      "id": "pact",
+      "name": "使い魔との契約",
+      "description": "召喚中の使い魔を2ターン延長（最大6ターン）。",
+      "job": "召喚士",
+      "inheritable": true
+    },
+    "錬金術師": {
+      "id": "alchemy",
+      "name": "応急調合",
+      "description": "解毒薬1個から回復薬1個を調合。探索中も調合可能。",
+      "job": "錬金術師",
+      "inheritable": true
+    }
+  },
+  "growthFactors": {
+    "戦士": 1000,
+    "魔術師": 1100,
+    "僧侶": 1050,
+    "盗賊": 900,
+    "司教": 1400,
+    "侍": 1300,
+    "君主": 1500,
+    "忍者": 1600,
+    "狩人": 1050,
+    "格闘家": 1050,
+    "吟遊詩人": 1100,
+    "暗黒騎士": 1350,
+    "召喚士": 1300,
+    "錬金術師": 1200
+  }
+}
