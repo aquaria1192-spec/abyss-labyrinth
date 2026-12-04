@@ -1,6 +1,6 @@
 'use strict';
 // Adventure extension. Existing creation, careers, town facilities and save key remain authoritative.
-const R={version:'1.36',stage:1,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18]};
+const R={version:'1.37',stage:2,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18]};
 const dice=n=>Math.floor(R.random()*n), chance=p=>R.random()<p, limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hero=id=>state.roster.find(p=>p.id===+id);
 const team=()=>state.party.map(hero).filter(p=>p&&!p.stranded);
@@ -50,4 +50,54 @@ function enterTest(){if(sandboxMode)return;save();let raw=localStorage.getItem(k
 function leaveTest(){state=JSON.parse(localStorage.getItem(key)||JSON.stringify(fresh()));sandboxMode=false;migrate();resumeAdventure()}
 town=function(){originalTown();let banner=document.createElement('section');banner.className='panel';banner.innerHTML='<p>'+(sandboxMode?'検証モード：通常のセーブには影響しません。':'冒険の進行は自動保存されます。')+'</p><button id="testSwitch">'+(sandboxMode?'通常プレイへ戻る':'独立した検証モードを開く')+'</button>';app.appendChild(banner);$('testSwitch').onclick=sandboxMode?leaveTest:enterTest;if($('demoAdd'))$('demoAdd').onclick=enterTest;for(let p of state.roster.filter(p=>p.stranded)){let note=document.createElement('p');note.textContent=p.name+'：地下'+p.stranded.floor+'階で救出待ち';app.appendChild(note)}};
 function resumeAdventure(){migrate();if(state.battle)battleUI();else if(state.chest&&R.stage>=3)chestUI();else if(state.explore?.active&&partyReady())exploreUI();else town()}
+
+
+// Ver.1.37 — spell definitions, shared charges, elemental and persistent effects.
+const spellRows=[
+ ['fire','ファイア',0,1,'enemy','damage',14,'火'],['sleep','スリープ',0,1,'enemyGroup','sleep',0,'無'],['shield','シールド',0,1,'ally','ac',2,'無'],
+ ['ice','アイス',0,2,'enemy','damage',22,'氷'],['blind','ブラインド',0,2,'enemyGroup','blind',0,'闇'],['mapping','マッピング',0,2,'map','map',0,'無'],
+ ['thunder','サンダー',0,3,'enemy','damage',34,'雷'],['fireball','ファイアボール',0,3,'enemyGroup','damage',22,'火'],['silence','サイレンス',0,3,'enemyGroup','silence',0,'風'],
+ ['blizzard','ブリザード',0,4,'enemyGroup','damage',36,'氷'],['haste','ヘイスト',0,4,'party','haste',4,'風'],['teleport','テレポート',0,4,'map','teleport',0,'無'],
+ ['storm','サンダーストーム',0,5,'allEnemies','damage',40,'雷'],['paralyze','パラライズ',0,5,'enemyGroup','paralysis',0,'土'],
+ ['inferno','インフェルノ',0,6,'allEnemies','damage',55,'火'],['death','デス',0,6,'enemy','death',0,'闇'],['meteor','メテオ',0,7,'allEnemies','damage',72,'土'],['ultima','アルテマ',0,7,'allEnemies','damage',90,'無'],
+ ['heal','ヒール',1,1,'ally','heal',14,'光'],['protect','プロテクト',1,1,'ally','ac',2,'光'],['light','ホーリーライト',1,1,'enemy','holy',15,'光'],
+ ['curePoison','キュアポイズン',1,2,'ally','curePoison',0,'光'],['bless','ブレス',1,2,'party','attack',3,'光'],['holy','ホーリー',1,2,'enemy','holy',25,'光'],
+ ['hiHeal','ハイヒール',1,3,'ally','heal',35,'光'],['cureParalysis','キュアパラライズ',1,3,'ally','cureParalysis',0,'光'],['barrier','バリア',1,3,'party','resist',.4,'光'],
+ ['groupHeal','グループヒール',1,4,'party','heal',25,'光'],['recovery','リカバリー',1,4,'ally','recovery',0,'光'],['fullHeal','フルヒール',1,5,'ally','heal',999,'光'],['cross','ホーリークロス',1,5,'enemyGroup','holy',44,'光'],
+ ['resurrection','リザレクション',1,6,'ally','revive',0,'光'],['greatHeal','グレートヒール',1,6,'party','heal',65,'光'],['divineHeal','ディバインヒール',1,7,'party','heal',999,'光'],['miracle','ミラクル',1,7,'party','miracle',999,'光'],
+ ['summonWolf','ウルフ',2,1,'party','summon',9,'無'],['golem','ゴーレム',2,2,'party','summon',16,'土'],['salamander','サラマンダー',2,3,'party','summon',23,'火'],['undine','ウンディーネ',2,3,'party','summon',23,'氷'],['sylph','シルフ',2,4,'party','summon',30,'風'],['gnome','ノーム',2,4,'party','summon',30,'土'],['demon','デーモン',2,5,'party','summon',40,'闇'],['phoenix','フェニックス',2,6,'party','summon',50,'火'],['dragon','エンシェントドラゴン',2,7,'party','summon',68,'雷'],
+ ['dark','ダーク',3,1,'enemy','damage',16,'闇'],['curse','カース',3,2,'enemyGroup','curse',3,'闇'],['drain','ドレイン',3,3,'enemy','drain',30,'闇'],['darkWave','ダークウェーブ',3,4,'enemyGroup','damage',35,'闇'],['bloodSword','ブラッドソード',3,5,'ally','blood',10,'闇'],['soulDrain','ソウルドレイン',3,6,'enemyGroup','drain',45,'闇'],['apocalypse','アポカリプス',3,7,'allEnemies','damage',85,'闇']
+];
+spellDefinitions.splice(0,spellDefinitions.length,...spellRows.map(([id,name,school,level,target,effect,power,element])=>({id,name,school:magicSchools[school],level,target,effect,power,element,success:['sleep','blind','silence','paralysis','curse','death'].includes(effect)?(effect==='death'?.4:.75):1,scenes:['map','teleport'].includes(effect)?['explore']:['heal','curePoison','cureParalysis','recovery','revive','miracle'].includes(effect)?['battle','explore']:['battle'],duration:effect==='summon'?4:['ac','attack','haste','resist','blood'].includes(effect)?5:3,cost:1,description:name+'：'+({damage:'属性攻撃',holy:'光属性攻撃。不死系には威力2倍',drain:'攻撃して使用者のHPを吸収回復',sleep:'敵1グループを眠らせる',heal:'HPを回復',revive:'死亡者を蘇生（失敗で灰化）',miracle:'全員のHP・状態を回復し死亡者を蘇生判定',summon:'使い魔を4ターン召喚。1人1体まで',teleport:'探索済みの安全なマスへ転移',map:'周囲5×5の通路を記録',recovery:'石化・麻痺・毒などを解除',curePoison:'毒を解除',cureParalysis:'麻痺を解除',ac:'ACを低下',attack:'攻撃力を上昇',haste:'素早さを上昇',resist:'属性ダメージを軽減',blood:'攻撃力上昇・与ダメージの一部を吸収',curse:'敵のACを上昇',blind:'命中率を低下',silence:'魔法を封印',paralysis:'麻痺させる',death:'即死判定'}[effect]||effect)})));
+const oldMigrate=migrate;
+migrate=function(){oldMigrate();for(let p of state.roster){for(let s of spellDefinitions)if(unlockedMagicLevel(p.job,s.school,p.lv)>=s.level&&!p.spells.includes(s.id))p.spells.push(s.id)}};
+function knownSpells(p,scene){return spellDefinitions.filter(s=>p.spells.includes(s.id)&&s.scenes.includes(scene))}
+const oldSpellGuide=spellGuide;
+spellGuide=function(){return '<h3>魔法の仕様</h3><p>各系統・各Lv.は使用回数を共有（上限10）。転職時は残り・最大を半減し、宿泊では現在の最大まで回復します。</p>'+spellDefinitions.map(s=>'<p>'+esc(s.name)+' ／ '+s.school+' Lv.'+s.level+'：'+esc(s.description)+'</p>').join('')};
+function eventLog(t){if(state.battle)logBattle(t);else R.message=t}
+function setEffect(p,name,turns=3){p.effects??={};p.effects[name]={turns,value:1};if(name==='paralysis')p.status='麻痺';if(name==='stone')p.status='石化'}
+function cure(p,all=false){if(['死亡','灰化','ロスト'].includes(p.status))return;if(all){p.effects={};p.status='正常'}else delete p.effects.poison}
+function spellTargets(s,p,c,scene){if(s.target==='party')return team();if(s.target==='ally')return [hero(c.ally)||p];if(s.target==='map')return [p];if(!state.battle)return [];if(s.target==='allEnemies')return battleEnemies();let g=state.battle.groups[c.group||0];if(!g?.members.some(enemyAlive))g=state.battle.groups.find(g=>g.members.some(enemyAlive));return s.target==='enemyGroup'?(g?.members.filter(enemyAlive)||[]):(g?.members.filter(enemyAlive).slice(0,1)||[])}
+function castSpell(p,id,c={},scene='battle'){let s=spellDefinitions.find(s=>s.id===id);if(!s||!able(p)||!p.spells.includes(id)||!s.scenes.includes(scene)||p.effects.silence||p.magicRemaining[s.school][s.level-1]<s.cost){eventLog(p.name+'：その魔法は今は使えない。');return false}let targets=spellTargets(s,p,c,scene);if(!targets.length)return false;p.magicRemaining[s.school][s.level-1]-=s.cost;let stat=s.school==='僧侶系'?p.stats[2]:p.stats[1];eventLog(p.name+'は'+s.name+'を唱えた。');
+ if(s.effect==='map'){let d=dungeonState();for(let y=d.y-2;y<=d.y+2;y++)for(let x=d.x-2;x<=d.x+2;x++)if(passage(d,x,y)&&!d.seen.includes(cellKey(x,y)))d.seen.push(cellKey(x,y));return true}
+ if(s.effect==='teleport'){let d=dungeonState(),dest=(c.destination||'1,1').split(',').map(Number);if(!d.seen.includes(cellKey(...dest))||tile(...dest)==='#'){p.magicRemaining[s.school][s.level-1]+=s.cost;eventLog('転移先は探索済みの通路を指定してください。');return false}d.x=dest[0];d.y=dest[1];return true}
+ if(s.effect==='summon'){p.summon={name:s.name,power:s.power,element:s.element,turns:s.duration};return true}
+ for(let t of targets){let hostile=!state.roster.includes(t);if(hostile&&!enemyAlive(t))continue;if(!hostile&&t.stranded)continue;if(s.effect==='heal'){if(t.hp>0)t.hp=Math.min(t.maxHp,t.hp+s.power+Math.floor(stat/3));continue}
+ if(['revive','miracle'].includes(s.effect)){if(t.status==='死亡'){if(chance(Math.min(.95,.55+p.stats[2]/50))){t.status='正常';t.hp=Math.max(1,Math.floor(t.maxHp/2))}else t.status='灰化'}if(s.effect==='miracle'&&t.hp>0){cure(t,true);t.hp=t.maxHp}continue}
+ if(s.effect==='curePoison'){delete t.effects.poison;continue}if(s.effect==='cureParalysis'){if(t.status==='麻痺'){t.status='正常';delete t.effects.paralysis}continue}if(s.effect==='recovery'){cure(t,true);continue}
+ if(['ac','attack','haste','resist','blood'].includes(s.effect)){t.buffs[s.effect==='blood'?'attack':s.effect]={value:s.power,turns:s.duration};if(s.effect==='blood')t.buffs.blood={value:.25,turns:s.duration};continue}
+ if(!chance(s.success*(t.resist?.[s.effect]??1))){eventLog(t.name+'は抵抗した。');continue}
+ if(['damage','holy','drain'].includes(s.effect)){let n=Math.max(1,Math.floor((s.power+stat/3+dice(5))*(t.resist?.[s.element]??1)*(s.effect==='holy'&&t.undead?2:1)));t.hp=Math.max(0,t.hp-n);delete t.effects.sleep;if(s.effect==='drain')p.hp=Math.min(p.maxHp,p.hp+Math.floor(n/2));eventLog(t.name+'に'+n+'ダメージ。')}
+ else if(s.effect==='death'){if(!t.boss&&!t.undead)t.hp=0;else eventLog(t.name+'には効かなかった。')}
+ else if(s.effect==='curse')t.ac+=s.power;
+ else setEffect(t,s.effect,s.duration)
+ }return true}
+const previousEnemyTurn=enemyTurn;
+enemyTurn=function(e){if(!enemyAlive(e)||e.effects.sleep||e.status==='麻痺')return;if(e.magic&&!e.effects.silence&&chance(.35)){let targets=e.magic==='group'?living():[living()[dice(living().length)]];for(let p of targets.filter(Boolean)){let n=Math.max(1,Math.floor((e.power+4)*(1-(p.buffs.resist?.value||0))));hurt(p,n);if(e.inflict&&chance(.2))setEffect(p,e.inflict);logBattle(e.name+'の魔法 → '+p.name+'：'+n+'ダメージ')}return}previousEnemyTurn(e);if(e.inflict&&chance(.15)){let t=living()[dice(living().length)];if(t)setEffect(t,e.inflict)}};
+const previousTick=tickEffects;
+tickEffects=function(){for(let p of team()){if(p.summon&&p.summon.turns>0){let e=battleEnemies()[0];if(e){let n=Math.floor(p.summon.power*(e.resist?.[p.summon.element]??1));e.hp=Math.max(0,e.hp-n);logBattle(p.summon.name+'が'+e.name+'に'+n+'ダメージ。')}if(--p.summon.turns<=0)p.summon=null}}previousTick();for(let p of [...team(),...battleEnemies()]){if(p.status==='麻痺'&&!p.effects.paralysis)p.status='正常'}};
+const prevClearBuffs=clearBattleBuffs;
+clearBattleBuffs=function(){prevClearBuffs();for(let p of team())p.summon=null};
+const prevMenu=adventureMenu;
+adventureMenu=function(){prevMenu();let section=document.createElement('section');section.className='panel';section.innerHTML='<h3>探索中の魔法</h3><label>使用者<select id="fieldCaster">'+team().filter(able).map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')+'</select></label><label>魔法<select id="fieldSpell"></select></label><label>対象<select id="fieldAlly">'+team().map(p=>'<option value="'+p.id+'">'+esc(p.name)+' HP '+p.hp+'</option>').join('')+'</select></label><label>転移先（探索済み座標）<select id="fieldDestination">'+dungeonState().seen.map(k=>{let [x,y]=k.split(',').map(Number);return '<option value="'+k+'">'+(x+1)+','+(y+1)+'</option>'}).join('')+'</select></label><button id="fieldCast">魔法を使う</button><p id="fieldMessage" role="status"></p>';app.appendChild(section);function update(){let p=hero($('fieldCaster').value);$('fieldSpell').innerHTML=p?knownSpells(p,'explore').map(s=>'<option value="'+s.id+'">'+s.name+'（残り'+p.magicRemaining[s.school][s.level-1]+'）</option>').join(''):''}update();$('fieldCaster').onchange=update;$('fieldCast').onclick=()=>{let p=hero($('fieldCaster').value);if(!p)return;castSpell(p,$('fieldSpell').value,{ally:+$('fieldAlly').value,destination:$('fieldDestination').value},'explore');save();adventureMenu();$('fieldMessage').textContent=R.message||'魔法を使用した。'}};
 loadDoorTexture();loadMazeTexture();migrate();resumeAdventure();
