@@ -1,6 +1,6 @@
 'use strict';
 // Adventure extension. Existing creation, careers, town facilities and save key remain authoritative.
-const R={version:'1.47',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18]};
+const R={version:'1.48',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18]};
 const dice=n=>Math.floor(R.random()*n), chance=p=>R.random()<p, limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hero=id=>state.roster.find(p=>p.id===+id);
 const team=()=>state.party.map(hero).filter(p=>p&&!p.stranded);
@@ -328,5 +328,20 @@ const reportBattleUI=battleUI;
 battleUI=function(){reportBattleUI();if(view!=='battle'||!state.battle?.actionReport?.length)return;let log=app.querySelector('.battle-log');if(log)log.outerHTML=reportHTML(state.battle)};
 const reportVictoryUI=battleResultUI;
 battleResultUI=function(){reportVictoryUI();let button=$('battleContinue');if(button&&state.battle?.actionReport?.length)button.insertAdjacentHTML('beforebegin',reportHTML(state.battle))};
+
+
+/* Ver.1.48: compact desktop exploration and preferred trap specialist. */
+function preferredChestHero(members=team().filter(able),savedId=null){let candidates=members.filter(able);if(savedId!==null){let chosen=candidates.find(p=>p.id===+savedId);if(chosen)return chosen}let specialists=candidates.filter(p=>['盗賊','忍者'].includes(p.job));return (specialists.length?specialists:candidates).slice().sort((a,b)=>trapSkill(b)-trapSkill(a))[0]||null}
+const compactChestUI=chestUI;
+chestUI=function(){compactChestUI();if(view!=='chest'||!state.chest)return;let select=$('chestHero');if(!select)return;let c=state.chest,p=preferredChestHero(team(),c.selectedHero??null);if(p)select.value=String(p.id);let hint=document.createElement('small');hint.className='chest-specialist-hint muted';function refreshHint(){let q=hero(select.value);hint.textContent=q?(['盗賊','忍者'].includes(q.job)?'罠解除の専門職':'一般職（罠解除の職業補正なし）'):'行動できる冒険者がいません。'}refreshHint();select.after(hint);select.onchange=()=>{c.selectedHero=+select.value;refreshHint();save()}};
+const compactShow=show;
+show=function(name,html){compactShow(name,html);document.body.classList.toggle('explore-layout',name==='explore')};
+const compactExploreUI=exploreUI;
+exploreUI=function(message=''){compactExploreUI(message);if(view!=='explore')return;let panel=app.querySelector('.panel'),canvas=$('mazeCanvas');if(!panel||!canvas)return;let titleNode=panel.querySelector('h2'),locationNode=panel.querySelector('p.gold'),directions=panel.querySelector('.maze-directions'),notice=panel.querySelector('.maze-message'),controls=panel.querySelector('.maze-controls'),map=panel.querySelector('details'),party=app.querySelector('.party-status'),returnButton=$('returnTown'),menu=$('adventureMenu');if(!titleNode||!locationNode||!directions||!notice||!controls||!map||!party||!returnButton||!menu)return;
+ let shell=document.createElement('div');shell.className='explore-shell';let left=document.createElement('section');left.className='explore-vision';let right=document.createElement('section');right.className='explore-side';let action=document.createElement('div');action.className='explore-actions';let teamBlock=document.createElement('section');teamBlock.className='explore-team';let caption=document.createElement('h3');caption.textContent='パーティー';let mapCaption=document.createElement('p');mapCaption.className='explore-legend muted';mapCaption.textContent='金：入口　橙：扉　紫：下り階段';
+ let info=document.createElement('p');info.className='explore-key muted';info.textContent='古びた鍵：'+(dungeonState().key?'所持':'未取得')+' ／ 自動保存';
+ left.append(canvas,directions,notice,controls);right.append(map,mapCaption,info);teamBlock.append(caption,party);action.append(returnButton,menu);let descend=$('descendFloor');if(descend)action.append(descend);else if(tile(dungeonState().x,dungeonState().y)==='T'&&state.floor===3){let altar=document.createElement('small');altar.textContent='深淵の祭壇：古竜討伐後は王城へ報告';action.append(altar)}right.append(teamBlock,action);shell.append(left,right);
+ titleNode.classList.add('explore-title');locationNode.classList.add('explore-location');panel.replaceChildren(titleNode,locationNode,shell);panel.classList.add('explore-panel');for(let node of Array.from(app.children))if(node!==panel)node.remove();
+};
 
 boot145();
