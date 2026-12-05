@@ -1,6 +1,6 @@
 'use strict';
 // Adventure extension. Existing creation, careers, town facilities and save key remain authoritative.
-const R={version:'1.49',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18]};
+const R={version:'1.50',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18]};
 const dice=n=>Math.floor(R.random()*n), chance=p=>R.random()<p, limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hero=id=>state.roster.find(p=>p.id===+id);
 const team=()=>state.party.map(hero).filter(p=>p&&!p.stranded);
@@ -390,5 +390,13 @@ battleUI=function(){
  commands.append(list);let bottom=classicNode('div','classic-battle-footer');execute.textContent=team().some(able)?'戦闘開始 ／ ターン実行':'次のターンへ';bottom.append(execute);
  panel.classList.add('classic-panel','classic-battle-panel');panel.replaceChildren(titleNode,top,commands,bottom);
 };
+
+
+/* Ver.1.50: clearly reveal treasure after opening; preserve reward and identification rules. */
+function chestContentsHTML(c){if(!c?.opened)return '';let obtained=Array.isArray(c.receivedLoot)?c.receivedLoot:[];return '<section class="chest-contents" aria-label="宝箱の中身"><h3>宝箱の中身</h3><p class="chest-gold"><strong>'+c.gold+' G</strong> <small>'+(c.goldPaid?'生存者に分配済み':'未分配')+'</small></p><p class="chest-count">残りのアイテム：'+c.items.length+'個</p>'+(c.items.length?'<ul>'+c.items.map(it=>'<li>'+esc(itemName(it))+(it.identified===false?' <small>（鑑定が必要）</small>':'')+'</li>').join('')+'</ul>':'<p>残っているアイテムはありません。</p>')+(obtained.length?'<h4>受け取り済み</h4><ul>'+obtained.map(it=>'<li>'+esc(it.name)+' → '+esc(it.hero)+'</li>').join('')+'</ul>':'')+'</section>'}
+const lootBeforeReceipt=takeLoot;
+takeLoot=function(id,index=0){let c=state.chest,p=hero(id),it=c?.items?.[index],name=it?itemName(it):null;if(!lootBeforeReceipt(id,index))return false;c.receivedLoot??=[];c.receivedLoot.push({name,hero:p.name});save();return true};
+const chestBeforeReveal=chestUI;
+chestUI=function(){chestBeforeReveal();if(view!=='chest'||!state.chest?.opened)return;let panel=app.querySelector('.panel'),art=panel?.querySelector('.chest-art'),heading=panel?.querySelector('h2');if(!panel||!heading)return;let c=state.chest;heading.textContent=chestKinds[c.kind].name+'を開けた！';heading.insertAdjacentHTML('afterend',chestContentsHTML(c));if(art)art.hidden=true;let selector=$('chestHero')?.closest('label');if(selector)selector.hidden=true;let label=Array.from(panel.querySelectorAll('h3')).find(n=>n.textContent==='戦利品');if(label)label.textContent='アイテムを受け取る';for(let [i,it] of c.items.entries()){let select=$('lootHero-'+i);if(!select)continue;let eligible=team().filter(p=>able(p)&&itemCount(p)<ITEM_LIMIT);for(let option of Array.from(select.options))option.disabled=!eligible.some(p=>p.id===+option.value);if(eligible.length)select.value=String(eligible[0].id);let btn=panel.querySelector('[data-loot="'+i+'"]');if(btn)btn.disabled=!eligible.length}let exit=$('abandonChest');if(exit&&!c.items.length)exit.onclick=()=>{state.chest=null;save();exploreUI('宝箱の中身を確認した。')}};
 
 boot145();
