@@ -1,6 +1,6 @@
 'use strict';
 // Adventure extension. Existing creation, careers, town facilities and save key remain authoritative.
-const R={version:'1.48',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18]};
+const R={version:'1.49',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18]};
 const dice=n=>Math.floor(R.random()*n), chance=p=>R.random()<p, limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hero=id=>state.roster.find(p=>p.id===+id);
 const team=()=>state.party.map(hero).filter(p=>p&&!p.stranded);
@@ -342,6 +342,53 @@ exploreUI=function(message=''){compactExploreUI(message);if(view!=='explore')ret
  let info=document.createElement('p');info.className='explore-key muted';info.textContent='古びた鍵：'+(dungeonState().key?'所持':'未取得')+' ／ 自動保存';
  left.append(canvas,directions,notice,controls);right.append(map,mapCaption,info);teamBlock.append(caption,party);action.append(returnButton,menu);let descend=$('descendFloor');if(descend)action.append(descend);else if(tile(dungeonState().x,dungeonState().y)==='T'&&state.floor===3){let altar=document.createElement('small');altar.textContent='深淵の祭壇：古竜討伐後は王城へ報告';action.append(altar)}right.append(teamBlock,action);shell.append(left,right);
  titleNode.classList.add('explore-title');locationNode.classList.add('explore-location');panel.replaceChildren(titleNode,locationNode,shell);panel.classList.add('explore-panel');for(let node of Array.from(app.children))if(node!==panel)node.remove();
+};
+
+
+/* Ver.1.49 — shared classic dungeon-crawler layout. Keep original controls and handlers. */
+function classicNode(tag,cls,content){let n=document.createElement(tag);if(cls)n.className=cls;if(content!==undefined)n.textContent=content;return n}
+function classicPartyTable(members=team()){
+ return '<table class="classic-party"><thead><tr><th scope="col">隊列</th><th scope="col">冒険者</th><th scope="col">職業</th><th scope="col">Lv</th><th scope="col">HP</th><th scope="col">AC</th><th scope="col">状態</th></tr></thead><tbody>'+members.map((p,i)=>'<tr><td>'+(i<3?'前衛':'後衛')+'</td><th scope="row">'+esc(p.name)+'</th><td>'+esc(p.job)+'</td><td>'+p.lv+'</td><td class="classic-hp '+(p.hp<=p.maxHp*.25?'hp-low':'')+'">'+p.hp+'/'+p.maxHp+'</td><td>'+armorClass(p)+'</td><td>'+condition(p)+'</td></tr>').join('')+'</tbody></table>';
+}
+function classicHeroHTML(p,i){
+ return '<div class="classic-hero-name"><strong>'+esc(p.name)+'</strong><small>'+(i<3?'前衛':'後衛')+' ／ '+esc(p.job)+' Lv.'+p.lv+'</small></div><div class="classic-hero-health"><strong class="'+(p.hp<=p.maxHp*.25?'hp-low':'')+'">HP '+p.hp+'/'+p.maxHp+'</strong><small>AC '+armorClass(p)+' ／ '+condition(p)+'</small></div>';
+}
+const classicPreviousShow=show;
+show=function(name,html){classicPreviousShow(name,html);document.body.classList.toggle('classic-layout',name==='explore'||name==='battle');document.body.classList.toggle('classic-battle-layout',name==='battle')};
+const classicPreviousExplore=exploreUI;
+exploreUI=function(message=''){
+ classicPreviousExplore(message);if(view!=='explore')return;
+ let panel=app.querySelector('.explore-panel'),left=panel?.querySelector('.explore-vision'),right=panel?.querySelector('.explore-side'),shell=panel?.querySelector('.explore-shell');
+ if(!panel||!left||!right||!shell)return;
+ let directions=left.querySelector('.maze-directions'),controls=left.querySelector('.maze-controls'),notice=left.querySelector('.maze-message'),party=right.querySelector('.explore-team'),actions=right.querySelector('.explore-actions'),map=right.querySelector('details');
+ if(!directions||!controls||!notice||!party||!actions||!map)return;
+ panel.classList.add('classic-panel','classic-explore-panel');shell.classList.add('classic-top');
+ let tableBlock=classicNode('section','classic-party-block');tableBlock.setAttribute('aria-label','パーティー情報');tableBlock.innerHTML=classicPartyTable();
+ let summary=classicNode('div','classic-message');summary.append(notice,directions);
+ right.append(controls,actions);party.remove();panel.append(summary,tableBlock);
+ let mapSummary=map.querySelector('summary');if(mapSummary)mapSummary.textContent='オートマップ（'+dungeonState().seen.length+'マス）';
+ if(typeof matchMedia==='function'&&matchMedia('(min-width:900px)').matches)map.open=true;
+};
+const classicPreviousBattle=battleUI;
+battleUI=function(){
+ classicPreviousBattle();if(view!=='battle'||!state.battle||state.battle.phase!=='commands')return;
+ let panel=app.querySelector('.panel'),scene=panel?.querySelector('.battle-view'),log=panel?.querySelector('.turn-report')||panel?.querySelector('.battle-log'),titleNode=panel?.querySelector('h2'),execute=$('resolveRound');
+ if(!panel||!scene||!log||!titleNode||!execute)return;
+ let rows=team().map((p,i)=>({p,i,row:$('cmd-'+p.id)?.closest('.command-row')||null}));
+ let top=classicNode('div','classic-top classic-battle-top'),left=classicNode('section','classic-battle-scene'),right=classicNode('section','classic-combat-log'),logTitle=classicNode('h3','classic-log-title','戦闘経過');
+ left.append(scene);if(!log.classList.contains('turn-report'))right.append(logTitle);right.append(log);top.append(left,right);
+ let commands=classicNode('section','classic-commands');commands.setAttribute('aria-label','各冒険者の行動');
+ let columns=classicNode('div','classic-command-head');columns.innerHTML='<span>冒険者・隊列</span><span>HP・AC・状態</span><span>行動・対象</span>';commands.append(columns);
+ let list=classicNode('div','classic-command-list');
+ for(let {p,i,row} of rows){
+  let line=classicNode('div','classic-command-line');let status=classicNode('div','classic-hero-status');status.innerHTML=classicHeroHTML(p,i);
+  let fields=classicNode('div','classic-command-fields');
+  if(row){row.querySelectorAll('label').forEach(label=>fields.append(label));}
+  else fields.append(classicNode('span','muted','行動不能'));
+  line.append(status,fields);list.append(line);
+ }
+ commands.append(list);let bottom=classicNode('div','classic-battle-footer');execute.textContent=team().some(able)?'戦闘開始 ／ ターン実行':'次のターンへ';bottom.append(execute);
+ panel.classList.add('classic-panel','classic-battle-panel');panel.replaceChildren(titleNode,top,commands,bottom);
 };
 
 boot145();
