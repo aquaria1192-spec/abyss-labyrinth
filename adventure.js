@@ -1,6 +1,6 @@
 'use strict';
 // Adventure extension. Existing creation, careers, town facilities and save key remain authoritative.
-const R={version:'1.86',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
+const R={version:'1.87',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
 const dice=n=>Math.floor(R.random()*n), chance=p=>R.random()<p, limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hero=id=>state.roster.find(p=>p.id===+id);
 const team=()=>state.party.map(hero).filter(p=>p&&!p.stranded);
@@ -680,5 +680,21 @@ const move184=afterMove;
 afterMove=function(d,before){if(d.steps!==before&&state.floor<=3){let effect=features184[state.floor]?.[cellKey(d.x,d.y)];if(effect==='dark')R.message='暗闇に包まれた。';if(effect==='warp'){d.x=5;d.y=9;markSeen(d);R.message='転移床が作動した。'}}return move184(d,before)};
 const explore184=exploreUI;
 exploreUI=function(message=''){explore184(message);if(view!=='explore')return;let box=app.querySelector('.classic-message')||app.querySelector('.maze-message');if(box){let p=document.createElement('p');p.className='room-progress180';p.textContent='探索済みの部屋：緑印は固定敵の討伐済み地点。隠し扉は正面を調べて発見できます。';box.appendChild(p)}};
+
+
+/* Ver.1.87 — B1 entrance and secret-door consistency, no map reset. */
+delete oneWay184[1][edgeKey184(1,1,2,1)];
+// The starting-floor shortcut must permit retreat in both directions.
+// All approaches to a secret connector must obey its discovery flag.
+for(let y=1;y<=17;y++)for(let x=1;x<=17;x++)if(maps[1][y][x]==='S'){
+ for(let [dx,dy] of directions){let a=x+dx,b=y+dy;if(maps[1][b]?.[a]&&maps[1][b][a]!=='#'&&!edges184[1].some(([cx,cy,nx,ny])=>cx===x&&cy===y&&nx===a&&ny===b))edges184[1].push([x,y,a,b])}
+}
+const map187=mazeMap;
+mazeMap=function(d){if((state.floor||1)!==1)return map187(d);
+ let seen=new Set(d.seen),out='<svg class="maze-map" viewBox="0 0 200 200" role="img" aria-label="地下1階の探索済みマップ"><rect width="200" height="200" fill="#11131b"/>';
+ for(let y=1;y<=17;y++)for(let x=1;x<=17;x++){let k=cellKey(x,y),t=tile(x,y);if(!seen.has(k)||t==='#'||t==='S'&&!d.discovered.includes(k))continue;out+='<rect x="'+(x*10)+'" y="'+(y*10)+'" width="10" height="10" fill="'+(t==='E'?'#bc9a60':t==='T'?'#8865ac':t==='K'?'#a0a773':'#736453')+'" stroke="#29252a" stroke-width=".4"/>'}
+ for(let [x,y,a,b] of edges184[1]){let k=cellKey(x,y),n=cellKey(a,b),t=tile(x,y);if(!seen.has(k)&&!seen.has(n)||t==='S'&&!d.discovered.includes(k))continue;let cx=(x+a+1)*5,cy=(y+b+1)*5,vertical=x!==a;out+='<path d="M'+(cx-(vertical?0:3))+' '+(cy-(vertical?3:0))+'L'+(cx+(vertical?0:3))+' '+(cy+(vertical?3:0))+'" stroke="#e9ae57" stroke-width="2.4"/>'}
+ for(let r of rooms180[1])if(seen.has(cellKey(r.x,r.y))&&state.defeated[r.id])out+='<circle cx="'+(r.x*10+5)+'" cy="'+(r.y*10+5)+'" r="2.5" fill="#8caaa0"/>';
+ let [dx,dy]=directions[d.dir],cx=d.x*10+5,cy=d.y*10+5;return out+'<circle cx="'+cx+'" cy="'+cy+'" r="3.5" fill="#f8d28b"/><path d="M'+cx+' '+cy+'l'+dx*6+' '+dy*6+'" stroke="#fff" stroke-width="2"/></svg>'};
 
 installMusic();boot145();
