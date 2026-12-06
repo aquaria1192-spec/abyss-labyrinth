@@ -1,6 +1,6 @@
 'use strict';
 // Adventure extension. Existing creation, careers, town facilities and save key remain authoritative.
-const R={version:'1.59',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18]};
+const R={version:'1.60',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18]};
 const dice=n=>Math.floor(R.random()*n), chance=p=>R.random()<p, limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hero=id=>state.roster.find(p=>p.id===+id);
 const team=()=>state.party.map(hero).filter(p=>p&&!p.stranded);
@@ -545,5 +545,11 @@ installMusic=function(){install159();let btn=$('musicToggle'),test=$('musicTest'
  // Prevent automatic pointerdown from starting a stale resume before the explicit audio button click.
  document.addEventListener('visibilitychange',()=>{if(document.hidden){audioGeneration159++;clearAudioWait159()}else if(musicPrefs.enabled&&musicContext?.state==='running'){musicStart();musicUpdateControls()}});
 };
+
+
+/* Ver.1.60: remove defeated groups from the visual overlay only; command indices remain unchanged. */
+function visibleEnemyGroups160(groups){return groups.filter(g=>g.members.some(enemyAlive))}
+const battleArt160=battleUI;
+battleUI=function(){battleArt160();if(view!=='battle'||!state.battle)return;let overlay=app.querySelector('.enemy-groups');if(!overlay)return;let groups=visibleEnemyGroups160(state.battle.groups);overlay.dataset.count=String(groups.length);overlay.innerHTML=groups.map(g=>{let live=g.members.filter(enemyAlive);return '<div>'+sprite(live[0])+'<strong>'+esc(g.name)+' ×'+live.length+'</strong><small>'+live.map(e=>esc(e.effects?.sleep?'睡眠':e.status||'正常')).join('・')+'</small></div>'}).join('')};
 
 installMusic();boot145();
