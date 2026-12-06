@@ -1,6 +1,6 @@
 'use strict';
 // Adventure extension. Existing creation, careers, town facilities and save key remain authoritative.
-const R={version:'1.78',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
+const R={version:'1.79',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
 const dice=n=>Math.floor(R.random()*n), chance=p=>R.random()<p, limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hero=id=>state.roster.find(p=>p.id===+id);
 const team=()=>state.party.map(hero).filter(p=>p&&!p.stranded);
@@ -112,7 +112,16 @@ tickEffects=function(){for(let p of team()){if(p.hp>0&&!['死亡','灰化','ロ�
 const prevClearBuffs=clearBattleBuffs;
 clearBattleBuffs=function(){prevClearBuffs();for(let p of team())p.summon=null};
 const prevMenu=adventureMenu;
-adventureMenu=function(){prevMenu();let section=document.createElement('section');section.className='panel';section.innerHTML='<h3>探索中の魔法</h3><label>使用者<select id="fieldCaster">'+team().filter(able).map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')+'</select></label><label>魔法<select id="fieldSpell"></select></label><label>対象<select id="fieldAlly">'+team().map(p=>'<option value="'+p.id+'">'+esc(p.name)+' HP '+p.hp+'</option>').join('')+'</select></label><label>転移先（探索済み座標）<select id="fieldDestination">'+dungeonState().seen.map(k=>{let [x,y]=k.split(',').map(Number);return '<option value="'+k+'">'+(x+1)+','+(y+1)+'</option>'}).join('')+'</select></label><button id="fieldCast">魔法を使う</button><p id="fieldMessage" role="status"></p>';app.appendChild(section);function update(){let p=hero($('fieldCaster').value);$('fieldSpell').innerHTML=p?knownSpells(p,'explore').map(s=>'<option value="'+s.id+'" '+(p.magicRemaining[s.school][s.level-1]>0&&!p.effects.silence?'':'disabled')+'> '+s.name+'（残り'+p.magicRemaining[s.school][s.level-1]+'）</option>').join(''):''}update();$('fieldCaster').onchange=update;$('fieldCast').onclick=()=>{let p=hero($('fieldCaster').value);if(!p)return;castSpell(p,$('fieldSpell').value,{ally:+$('fieldAlly').value,destination:$('fieldDestination').value},'explore');save();adventureMenu();$('fieldMessage').textContent=R.message||'魔法を使用した。'}};
+adventureMenu=function(){prevMenu();let section=document.createElement('section');section.className='panel';section.innerHTML='<h3>探索中の魔法</h3><label>使用者<select id="fieldCaster">'+team().filter(able).map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')+'</select></label><label>魔法<select id="fieldSpell"></select></label><label>対象<select id="fieldAlly">'+team().map(p=>'<option value="'+p.id+'">'+esc(p.name)+' HP '+p.hp+'</option>').join('')+'</select></label><label>転移先（探索済み座標）<select id="fieldDestination">'+dungeonState().seen.map(k=>{let [x,y]=k.split(',').map(Number);return '<option value="'+k+'">'+(x+1)+','+(y+1)+'</option>'}).join('')+'</select></label><button id="fieldCast">魔法を使う</button><p id="fieldMessage" role="status"></p>';app.appendChild(section);function restore(id,value){let n=$(id);if(n&&value!=null&&Array.from(n.options).some(o=>o.value===String(value)))n.value=String(value)}
+function readSelection(){return {caster:$('fieldCaster').value,spell:$('fieldSpell').value,ally:$('fieldAlly').value,destination:$('fieldDestination').value,floor:state.floor||1}}
+function update(wanted){let p=hero($('fieldCaster').value);$('fieldSpell').innerHTML=p?knownSpells(p,'explore').map(s=>'<option value="'+s.id+'" '+(p.magicRemaining[s.school][s.level-1]>=s.cost&&!p.effects.silence?'':'disabled')+'> '+s.name+'（残り'+p.magicRemaining[s.school][s.level-1]+'）</option>').join(''):'';restore('fieldSpell',wanted);availability()}
+function availability(){let p=hero($('fieldCaster').value),s=spellDefinitions.find(s=>s.id===$('fieldSpell').value);$('fieldCast').disabled=!p||!able(p)||!s||p.effects.silence||!p.spells.includes(s.id)||!s.scenes.includes('explore')||p.magicRemaining[s.school][s.level-1]<s.cost}
+let prior=state.fieldMagicSelection179||{};restore('fieldCaster',prior.caster);update($('fieldCaster').value===String(prior.caster)?prior.spell:null);restore('fieldAlly',prior.ally);if(prior.floor===(state.floor||1))restore('fieldDestination',prior.destination);
+$('fieldCaster').onchange=()=>{update(null);state.fieldMagicSelection179=readSelection()};
+$('fieldSpell').onchange=()=>{availability();state.fieldMagicSelection179=readSelection()};
+$('fieldAlly').onchange=$('fieldDestination').onchange=()=>{state.fieldMagicSelection179=readSelection()};
+$('fieldCast').onclick=()=>{availability();if($('fieldCast').disabled)return;let choice=readSelection(),p=hero(choice.caster);state.fieldMagicSelection179=choice;R.message='';let ok=castSpell(p,choice.spell,{ally:+choice.ally,destination:choice.destination},'explore');let message=R.message||(ok?'魔法を使用した。':'魔法を使用できませんでした。');save();adventureMenu();let note=$('fieldMessage');if(note)note.textContent=message};
+};
 
 
 // Ver.1.38 — durable chest state; taking rewards mutates and saves exactly once.
