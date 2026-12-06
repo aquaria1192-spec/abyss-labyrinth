@@ -1,6 +1,6 @@
 'use strict';
 // Adventure extension. Existing creation, careers, town facilities and save key remain authoritative.
-const R={version:'1.52',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18]};
+const R={version:'1.53',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18]};
 const dice=n=>Math.floor(R.random()*n), chance=p=>R.random()<p, limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hero=id=>state.roster.find(p=>p.id===+id);
 const team=()=>state.party.map(hero).filter(p=>p&&!p.stranded);
@@ -400,4 +400,53 @@ takeLoot=function(id,index=0){let c=state.chest,p=hero(id),it=c?.items?.[index],
 const chestBeforeReveal=chestUI;
 chestUI=function(){chestBeforeReveal();if(view!=='chest'||!state.chest?.opened)return;let panel=app.querySelector('.panel'),art=panel?.querySelector('.chest-art'),heading=panel?.querySelector('h2');if(!panel||!heading)return;let c=state.chest;heading.textContent=chestKinds[c.kind].name+'を開けた！';heading.insertAdjacentHTML('afterend',chestContentsHTML(c));if(art)art.hidden=true;let selector=$('chestHero')?.closest('label');if(selector)selector.hidden=true;let label=Array.from(panel.querySelectorAll('h3')).find(n=>n.textContent==='戦利品');if(label)label.textContent='アイテムを受け取る';for(let [i,it] of c.items.entries()){let select=$('lootHero-'+i);if(!select)continue;let eligible=team().filter(p=>able(p)&&itemCount(p)<ITEM_LIMIT);for(let option of Array.from(select.options))option.disabled=!eligible.some(p=>p.id===+option.value);if(eligible.length)select.value=String(eligible[0].id);let btn=panel.querySelector('[data-loot="'+i+'"]');if(btn)btn.disabled=!eligible.length}let exit=$('abandonChest');if(exit&&!c.items.length)exit.onclick=()=>{state.chest=null;save();exploreUI('宝箱の中身を確認した。')}};
 
-boot145();
+
+/* Ver.1.53: original procedural BGM, no external assets or requests. */
+const musicTracks={
+ town:{name:'城下町',bpm:94,voice:'triangle',roots:[48,55,45,53],melody:[[60,64,67,null,69,67,64,null],[62,67,71,null,69,67,62,null],[60,64,69,null,72,69,64,null],[65,69,67,64,62,null,60,null]]},
+ castle:{name:'王城',bpm:78,voice:'triangle',roots:[48,53,55,48],melody:[[67,null,72,null,76,74,72,null],[69,null,72,null,77,76,72,null],[71,null,74,null,79,77,74,null],[76,74,72,null,67,null,72,null]]},
+ training:{name:'訓練場',bpm:110,voice:'triangle',roots:[50,53,48,57],melody:[[62,65,69,65,62,null,69,null],[65,69,72,69,65,null,72,null],[64,67,72,67,64,null,67,null],[64,69,73,69,64,62,61,null]]},
+ tavern:{name:'酒場',bpm:116,voice:'triangle',roots:[55,48,50,55],melody:[[67,71,74,71,67,69,71,null],[72,76,74,72,67,64,67,null],[69,74,76,74,69,66,69,null],[71,69,67,62,67,null,67,null]]},
+ inn:{name:'宿屋・馬小屋',bpm:60,voice:'sine',roots:[48,45,53,55],melody:[[72,null,67,null,64,null,67,null],[69,null,64,null,60,null,64,null],[65,null,69,null,72,null,69,null],[67,null,62,null,64,null,60,null]]},
+ temple:{name:'寺院',bpm:58,voice:'sine',roots:[45,53,48,55],melody:[[69,null,null,72,null,76,null,null],[77,null,76,null,72,null,69,null],[67,null,72,null,76,null,79,null],[74,null,71,null,67,null,69,null]]},
+ shop:{name:'商店',bpm:100,voice:'triangle',roots:[48,53,50,55],melody:[[64,67,72,67,64,null,67,null],[65,69,72,69,65,null,69,null],[62,65,69,65,62,65,69,null],[67,71,74,71,67,64,60,null]]},
+ entrance:{name:'迷宮入口',bpm:64,voice:'sine',roots:[45,41,43,40],melody:[[57,null,60,null,64,null,null,null],[65,null,60,null,57,null,null,null],[55,null,62,null,58,null,null,null],[56,null,59,null,64,null,57,null]]},
+ dungeon1:{name:'忘れられた地下牢',bpm:66,voice:'triangle',roots:[38,34,36,33],melody:[[50,null,53,null,57,null,53,null],[46,null,null,53,50,null,null,null],[48,null,55,null,51,null,null,null],[49,null,52,null,57,null,50,null]]},
+ dungeon2:{name:'呪われた地下墓地',bpm:56,voice:'sine',roots:[40,41,36,35],melody:[[64,null,null,65,null,null,59,null],[60,null,65,null,68,null,null,null],[60,null,null,63,null,67,null,null],[59,null,62,null,65,null,64,null]]},
+ dungeon3:{name:'古代魔術の神殿',bpm:76,voice:'triangle',roots:[45,48,42,40],melody:[[69,72,null,76,null,74,72,null],[67,null,72,76,null,79,76,null],[66,69,null,73,null,76,73,null],[68,null,71,76,null,71,69,null]]},
+ battle:{name:'通常戦闘',bpm:142,voice:'triangle',roots:[45,41,43,40],melody:[[69,69,72,76,74,72,69,67],[65,69,72,77,76,72,69,65],[67,70,74,79,77,74,70,67],[68,71,76,80,76,71,68,69]]},
+ boss:{name:'ボス戦',bpm:156,voice:'sawtooth',roots:[38,39,34,33],melody:[[62,62,65,68,69,68,65,62],[63,67,70,75,73,70,67,63],[58,62,65,70,68,65,62,58],[61,64,67,73,72,67,64,62]]},
+ victory:{name:'勝利',bpm:120,voice:'triangle',roots:[48,53,55,48],melody:[[60,64,67,72,null,76,74,72],[65,69,72,77,null,76,72,69],[67,71,74,79,null,77,74,71],[72,76,79,84,null,null,72,null]]},
+ chest:{name:'宝箱・罠',bpm:70,voice:'sine',roots:[45,46,43,40],melody:[[69,null,72,null,71,null,67,null],[70,null,73,null,69,null,null,null],[67,null,70,null,74,null,70,null],[68,null,71,null,76,null,69,null]]},
+ loot:{name:'宝箱開封',bpm:102,voice:'triangle',roots:[48,45,53,55],melody:[[72,76,79,null,84,null,79,null],[69,72,76,null,81,null,76,null],[65,69,72,null,77,null,72,null],[67,71,74,null,79,null,72,null]]},
+ puzzle:{name:'謎解き',bpm:62,voice:'sine',roots:[42,45,40,43],melody:[[66,null,69,null,73,null,71,null],[69,null,72,null,76,null,74,null],[64,null,67,null,71,null,69,null],[67,null,70,null,74,null,66,null]]}
+};
+const musicSettingsKey=key+'-music';
+let musicPrefs={enabled:false,volume:35};
+try{let v=JSON.parse(localStorage.getItem(musicSettingsKey)||'null');if(v&&typeof v.enabled==='boolean'&&Number.isFinite(v.volume))musicPrefs={enabled:v.enabled,volume:Math.max(0,Math.min(100,v.volume))}}catch(e){}
+let musicContext=null,musicMaster=null,musicTimer=null,musicScene=null,musicStep=0,musicNext=0,musicVoices=new Set(),musicEpoch=0;
+function musicSceneFor(name){
+ if(name==='battle')return state.battle?.groups?.some(g=>g.members.some(e=>e.boss))?'boss':'battle';
+ if(name==='result')return 'victory';
+ if(name==='chest')return state.chest?.opened?'loot':'chest';
+ if(['explore','menu','inventory'].includes(name))return 'dungeon'+(state.floor||1);
+ if(name==='dungeon')return 'entrance';
+ if(['training','creation','transfer','detail'].includes(name))return 'training';
+ if(['inn','stable','rest'].includes(name))return 'inn';
+ if(['town','castle','temple','tavern','shop','puzzle'].includes(name))return name;
+ if(name==='storageError')return null;
+ return 'town';
+}
+function musicSave(){try{localStorage.setItem(musicSettingsKey,JSON.stringify(musicPrefs))}catch(e){}}
+function musicUpdateControls(){let button=$('musicToggle'),volume=$('musicVolume'),label=$('musicTrack');if(button){button.textContent=musicPrefs.enabled?'♫ BGM ON':'♫ BGM OFF';button.setAttribute('aria-pressed',String(musicPrefs.enabled))}if(volume)volume.value=String(musicPrefs.volume);if(label)label.textContent=musicPrefs.enabled?(musicTracks[musicScene]?.name||'待機中'):'消音中'}
+function musicStop(){musicEpoch++;if(musicTimer!==null){clearInterval(musicTimer);musicTimer=null}for(let v of musicVoices){try{v.stop()}catch(e){}}musicVoices.clear()}
+function musicNote(midi,time,length,level,type){if(midi==null||!musicContext||!musicMaster)return;let o=musicContext.createOscillator(),g=musicContext.createGain();o.type=type;o.frequency.value=440*Math.pow(2,(midi-69)/12);g.gain.setValueAtTime(0,time);g.gain.linearRampToValueAtTime(level,time+.018);g.gain.exponentialRampToValueAtTime(.0001,time+Math.max(.04,length));o.connect(g);g.connect(musicMaster);musicVoices.add(o);o.onended=()=>{musicVoices.delete(o);o.disconnect();g.disconnect()};o.start(time);o.stop(time+length+.03)}
+function musicSchedule(){let t=musicTracks[musicScene];if(!t||!musicContext||musicContext.state!=='running'||!musicPrefs.enabled||document.hidden)return;let now=musicContext.currentTime,beat=60/t.bpm/2;if(musicNext<now-.1)musicNext=now+.03;let count=0;while(musicNext<now+.18&&count++<16){let bar=Math.floor(musicStep/8)%t.roots.length,i=musicStep%8,root=t.roots[bar];musicNote(t.melody[bar][i],musicNext,beat*.9,t.voice==='sawtooth'?.022:.065,t.voice);if(i===0||i===4){musicNote(root,musicNext,beat*3.6,.055,'sine');musicNote(root+7,musicNext,beat*3.2,.025,'triangle')}if(['battle','boss','training'].includes(musicScene)&&i%2===0)musicNote(root-12,musicNext,beat*.65,.045,'triangle');musicStep=(musicStep+1)%(t.roots.length*8);musicNext+=beat}}
+function musicStart(){if(!musicPrefs.enabled||!musicScene||!musicContext||musicContext.state!=='running'||document.hidden||musicTimer!==null)return;musicStep=0;musicNext=musicContext.currentTime+.04;musicSchedule();musicTimer=setInterval(musicSchedule,80)}
+async function musicUnlock(){if(!musicPrefs.enabled)return;try{if(!musicContext){let Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('unsupported');musicContext=new Audio();musicMaster=musicContext.createGain();musicMaster.gain.value=musicPrefs.volume/100*.32;musicMaster.connect(musicContext.destination)}await musicContext.resume();if(musicPrefs.enabled)musicStart()}catch(e){musicPrefs.enabled=false;musicStop();musicSave();musicUpdateControls()}}
+function musicSwitch(next){if(next===musicScene)return;musicStop();musicScene=next;musicUpdateControls();musicStart()}
+const musicShowBefore=show;
+show=function(name,html){musicShowBefore(name,html);musicSwitch(musicSceneFor(name))};
+function installMusic(){let header=document.querySelector('main>header');if(!header)return;let box=document.createElement('div');box.className='music-controls';box.innerHTML='<button type="button" id="musicToggle" aria-pressed="false">♫ BGM OFF</button><label for="musicVolume">音量<input id="musicVolume" type="range" min="0" max="100" step="5" value="35"></label><small id="musicTrack" aria-live="polite">消音中</small>';header.append(box);$('musicToggle').onclick=()=>{musicPrefs.enabled=!musicPrefs.enabled;musicSave();musicUpdateControls();if(musicPrefs.enabled)musicUnlock();else musicStop()};$('musicVolume').oninput=()=>{musicPrefs.volume=Number($('musicVolume').value);if(musicMaster&&musicContext)musicMaster.gain.setTargetAtTime(musicPrefs.volume/100*.32,musicContext.currentTime,.03);musicSave()};document.addEventListener('pointerdown',()=>{if(musicPrefs.enabled&&(!musicContext||musicContext.state!=='running'))musicUnlock()},{passive:true});document.addEventListener('keydown',()=>{if(musicPrefs.enabled&&(!musicContext||musicContext.state!=='running'))musicUnlock()});document.addEventListener('visibilitychange',()=>{if(document.hidden)musicStop();else musicStart()});musicUpdateControls()}
+
+installMusic();boot145();
