@@ -1,6 +1,6 @@
 'use strict';
 // Adventure extension. Existing creation, careers, town facilities and save key remain authoritative.
-const R={version:'1.79',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
+const R={version:'1.80',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
 const dice=n=>Math.floor(R.random()*n), chance=p=>R.random()<p, limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hero=id=>state.roster.find(p=>p.id===+id);
 const team=()=>state.party.map(hero).filter(p=>p&&!p.stranded);
@@ -622,5 +622,28 @@ resolveRound=function(commands){let b=state.battle;if(b&&b.phase==='commands'){s
 function replay175(b){let log=app.querySelector('.turn-report-list'),scene=app.querySelector('.battle-view');if(!log||!b?.actionReport?.length||speed175==='instant')return;let cards=Array.from(log.children),delay=speed175==='fast'?80:210;cards.forEach(n=>n.style.opacity='.45');cards.forEach((n,i)=>setTimeout(()=>{if(!n.isConnected)return;n.style.opacity='1';let r=b.actionReport[i];if(scene&&r?.side==='ally'&&r.lines.some(t=>t.includes('ダメージ')||t.includes('減少 '))){scene.classList.remove('impact175');void scene.offsetWidth;scene.classList.add('impact175');let match=r.lines.join(' ').match(/(\d+)ダメージ|減少 (\d+)/);if(match){let label=document.createElement('span');label.className='damage175';label.textContent=match[1]||match[2];scene.appendChild(label);setTimeout(()=>label.remove(),500)}}},i*delay))}
 const ui175=battleUI;
 battleUI=function(){ui175();if(view!=='battle'||!state.battle)return;let b=state.battle;if(remember175)for(let p of team().filter(able)){let c=state.lastCommands175?.[p.id],cmd=$('cmd-'+p.id);if(!c||!cmd)continue;for(let [field,value] of [['cmd',c.type],['target',c.group],['spell',c.spell],['skill',c.skill],['ally',c.ally]]){let n=$(field+'-'+p.id);if(n&&Array.from(n.options).some(o=>o.value===String(value)&&!o.disabled))n.value=String(value)}cmd.onchange?.()}let footer=app.querySelector('.classic-battle-footer');if(footer){let settings=document.createElement('div');settings.className='battle-options175';settings.innerHTML='<label>演出速度<select id="battleSpeed175"><option value="normal">通常</option><option value="fast">高速</option><option value="instant">即時</option></select></label><label><input id="battleRemember175" type="checkbox">前回コマンド</label>';footer.prepend(settings);$('battleSpeed175').value=speed175;$('battleRemember175').checked=remember175;$('battleSpeed175').onchange=()=>{speed175=$('battleSpeed175').value;saveOptions175()};$('battleRemember175').onchange=()=>{remember175=$('battleRemember175').checked;saveOptions175()}}replay175(b)};
+
+
+/* Ver.1.80: sixteen room centers per floor, stable encounter IDs, repeatable guardians. */
+const roomCenters180=[];
+for(let y of [3,7,11,15])for(let x of [3,7,11,15])roomCenters180.push([x,y]);
+const rooms180={};
+for(let f=1;f<=10;f++){
+ let m=maps[f],pool=enemies.filter(e=>e.floor===f&&!e.boss),rooms=[];
+ for(let [x,y] of roomCenters180){
+  // Only open walls; never move existing stairs, locks, keys or discovered features.
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(m[y+dy][x+dx]==='#')m[y+dy][x+dx]='.';
+  if((f===1&&x===7&&y===7)||(f===2&&x===11&&y===11))continue;
+  let n=rooms.length,enemy=pool[(n+f-1)%pool.length];
+  rooms.push({id:'guardianRoom'+f+':'+x+','+y,x,y,enemies:[enemy.id],respawn:'entry'});
+ }
+ rooms180[f]=rooms;
+}
+const fixed180=fixedAt;
+fixedAt=function(d){let old=fixed180(d);if(old)return old;return rooms180[state.floor||1]?.find(r=>r.x===d.x&&r.y===d.y)||null};
+const map180=mazeMap;
+mazeMap=function(d){let html=map180(d),marks=(rooms180[state.floor||1]||[]).filter(r=>d.seen.includes(cellKey(r.x,r.y))).map(r=>'<circle cx="'+(r.x*10+5)+'" cy="'+(r.y*10+5)+'" r="2.6" fill="'+(state.defeated[r.id]?'#8caaa0':'#e16c50')+'"><title>'+(state.defeated[r.id]?'討伐済み':'固定敵の部屋')+'</title></circle>').join('');return html.replace('</svg>',marks+'</svg>')};
+const explore180=exploreUI;
+exploreUI=function(message=''){explore180(message);if(view!=='explore')return;let rs=rooms180[state.floor||1]||[],count=rs.filter(r=>state.defeated[r.id]).length,box=app.querySelector('.classic-message')||app.querySelector('.maze-message');if(box){let p=document.createElement('p');p.className='room-progress180';p.textContent='固定敵の部屋：'+count+' / '+rs.length+' 討伐済み（赤＝未討伐・緑＝討伐済み）';box.appendChild(p)}};
 
 installMusic();boot145();
