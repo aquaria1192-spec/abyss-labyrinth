@@ -1,6 +1,6 @@
 'use strict';
 // Adventure extension. Existing creation, careers, town facilities and save key remain authoritative.
-const R={version:'1.58',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18]};
+const R={version:'1.59',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18]};
 const dice=n=>Math.floor(R.random()*n), chance=p=>R.random()<p, limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hero=id=>state.roster.find(p=>p.id===+id);
 const team=()=>state.party.map(hero).filter(p=>p&&!p.stranded);
@@ -498,7 +498,7 @@ installMusic=function(){let header=document.querySelector('main>header');if(!hea
  $('musicVolume').oninput=()=>{musicPrefs.volume=Number($('musicVolume').value);gain157(musicMaster,musicPrefs.volume/100*.58);musicSave()};
  $('sfxToggle').onclick=()=>{sePrefs.sfxEnabled=!sePrefs.sfxEnabled;musicSave();musicUpdateControls();gain157(se157,sePrefs.sfxEnabled?sePrefs.sfxVolume/100*.45:0);if(sePrefs.sfxEnabled)musicUnlock();else{for(let o of seVoices157){try{o.stop()}catch(e){}}seVoices157.clear();seNext157=0}};
  $('sfxVolume').oninput=()=>{sePrefs.sfxVolume=Number($('sfxVolume').value);gain157(se157,sePrefs.sfxEnabled?sePrefs.sfxVolume/100*.45:0);musicSave()};
- let unlock=()=>{if((musicPrefs.enabled||sePrefs.sfxEnabled)&&(!musicContext||musicContext.state!=='running'))musicUnlock()};document.addEventListener('pointerdown',unlock,{passive:true});document.addEventListener('keydown',unlock);document.addEventListener('visibilitychange',()=>{if(document.hidden)stop157();else{gain157(se157,sePrefs.sfxEnabled?sePrefs.sfxVolume/100*.45:0);musicStart()}});musicUpdateControls()};
+ let unlock=(e)=>{if(e?.target?.closest?.('.music-controls'))return;if((musicPrefs.enabled||sePrefs.sfxEnabled)&&(!musicContext||musicContext.state!=='running'))musicUnlock()};document.addEventListener('pointerdown',unlock,{passive:true});document.addEventListener('keydown',unlock);document.addEventListener('visibilitychange',()=>{if(document.hidden)stop157();else{gain157(se157,sePrefs.sfxEnabled?sePrefs.sfxVolume/100*.45:0);musicStart()}});musicUpdateControls()};
 
 
 /* Ver.1.58 — audio recovery, user-gesture startup, visible diagnostics. */
@@ -516,5 +516,34 @@ musicUnlock=async function(){if(!musicPrefs.enabled&&!sePrefs.sfxEnabled)return 
 const switch158=musicSwitch;musicSwitch=function(next){switch158(next);musicUpdateControls()};
 const install158=installMusic;
 installMusic=function(){install158();let btn=$('musicToggle'),volume=$('musicVolume');if(!btn||!volume)return;btn.onclick=()=>{if(musicPrefs.enabled&&musicTimer!==null&&musicContext?.state==='running'){musicPrefs.enabled=false;musicStop(true);musicSave();audioStatus158('');musicUpdateControls();return}musicPrefs.enabled=true;if(musicPrefs.volume===0)musicPrefs.volume=35;musicSave();audioStatus158('音声を準備中…');musicUpdateControls();musicUnlock()};volume.oninput=()=>{musicPrefs.volume=Number(volume.value);gain157(musicMaster,musicPrefs.volume/100*.8);musicSave();audioStatus158('')};let test=document.createElement('button');test.type='button';test.id='musicTest';test.textContent='試聴';test.title='音声出力を確認';btn.after(test);test.onclick=async()=>{let was=sePrefs.sfxEnabled;sePrefs.sfxEnabled=true;let ok=await musicUnlock();sePrefs.sfxEnabled=was;if(!ok)return;let c=musicContext,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=440;g.gain.setValueAtTime(.0001,c.currentTime);g.gain.linearRampToValueAtTime(.18,c.currentTime+.03);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.45);o.connect(g);g.connect(c.destination);o.onended=()=>{o.disconnect();g.disconnect()};o.start();o.stop(c.currentTime+.48);gain157(se157,was?sePrefs.sfxVolume/100*.5:0);audioStatus158('試聴音を再生しました')};document.addEventListener('visibilitychange',()=>{if(!document.hidden&&musicPrefs.enabled){if(musicContext?.state==='running')musicStart();else audioStatus158('BGM再生を押してください')}});musicUpdateControls()};
+
+
+/* Ver.1.59: resume must be attempted from the explicit click, never await a stale resume indefinitely. */
+let audioGeneration159=0, audioPending159=false, audioTimeout159=null;
+function clearAudioWait159(){if(audioTimeout159!==null){clearTimeout(audioTimeout159);audioTimeout159=null}audioPending159=false}
+function audioFailure159(g,msg){if(g!==audioGeneration159)return false;clearAudioWait159();audioStatus158(msg);musicUpdateControls();return false}
+function audioSuccess159(g,c){if(g!==audioGeneration159||c!==musicContext)return false;if(c.state!=='running')return false;clearAudioWait159();gain157(se157,sePrefs.sfxEnabled?sePrefs.sfxVolume/100*.5:0);if(musicPrefs.enabled&&musicTimer===null)musicStart();if(musicPrefs.enabled&&musicTimer===null&&!document.hidden&&musicScene){audioStatus158('音源の再生に失敗しました。もう一度お試しください');musicUpdateControls();return false}audioStatus158('');musicUpdateControls();return true}
+function ensureAudio159(){let Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)throw Error('音声API非対応');if(!musicContext||musicContext.state==='closed'){musicContext=new Audio();waves157.clear();try{graph157();simple158=false}catch(e){simpleGraph158()}}else if(!mix157){try{graph157()}catch(e){simpleGraph158()}}return musicContext}
+musicUnlock=function(force=false){
+ if(!musicPrefs.enabled&&!sePrefs.sfxEnabled)return Promise.resolve(false);
+ if(audioPending159&&!force)return Promise.resolve(false);
+ let g=++audioGeneration159;clearAudioWait159();let c;
+ try{c=ensureAudio159()}catch(e){return Promise.resolve(audioFailure159(g,'音声初期化エラー：'+e.message))}
+ if(c.state==='running')return Promise.resolve(audioSuccess159(g,c));
+ audioPending159=true;
+ return new Promise(resolve=>{
+ let settled=false;let finish=v=>{if(settled)return;settled=true;resolve(v)};
+ audioTimeout159=setTimeout(()=>{if(g===audioGeneration159){if(c.state==='running'){finish(audioSuccess159(g,c));return}audioFailure159(g,'音声許可が得られません。BGM再生を再度押すか、Chromeで開いてください（'+c.state+'）')}finish(false)},2500);
+ c.onstatechange=()=>{if(g!==audioGeneration159||c!==musicContext)return;if(c.state==='running'){finish(audioSuccess159(g,c))}else if(!audioPending159){musicStop(true);audioStatus158('音声が停止しました。BGM再生を押してください');musicUpdateControls()}};
+ try{let resume=c.resume();Promise.resolve(resume).then(()=>{if(g!==audioGeneration159){finish(false);return}if(c.state==='running')finish(audioSuccess159(g,c));else{audioFailure159(g,'音声停止中（'+c.state+'）。再生を押してください');finish(false)}},e=>{audioFailure159(g,'音声許可エラー：'+(e?.message||'再生不可'));finish(false)})}catch(e){audioFailure159(g,'音声エラー：'+e.message);finish(false)}
+ })
+};
+const install159=installMusic;
+installMusic=function(){install159();let btn=$('musicToggle'),test=$('musicTest');if(!btn)return;
+ btn.onclick=()=>{if(musicPrefs.enabled&&musicTimer!==null&&musicContext?.state==='running'){audioGeneration159++;clearAudioWait159();musicPrefs.enabled=false;musicStop(true);musicSave();audioStatus158('');musicUpdateControls();return}musicPrefs.enabled=true;if(musicPrefs.volume===0)musicPrefs.volume=35;musicSave();audioStatus158('音声を準備中…');musicUpdateControls();musicUnlock(true)};
+ if(test)test.onclick=async()=>{let was=sePrefs.sfxEnabled;sePrefs.sfxEnabled=true;let ok=await musicUnlock(true);sePrefs.sfxEnabled=was;if(!ok)return;try{let c=musicContext,o=c.createOscillator(),g=c.createGain();o.type='sine';o.frequency.value=440;g.gain.setValueAtTime(.0001,c.currentTime);g.gain.linearRampToValueAtTime(.18,c.currentTime+.03);g.gain.exponentialRampToValueAtTime(.0001,c.currentTime+.45);o.connect(g);g.connect(c.destination);o.onended=()=>{o.disconnect();g.disconnect()};o.start();o.stop(c.currentTime+.48);audioStatus158('試聴音を再生しました')}catch(e){audioStatus158('試聴エラー：'+e.message)}finally{gain157(se157,was?sePrefs.sfxVolume/100*.5:0)}};
+ // Prevent automatic pointerdown from starting a stale resume before the explicit audio button click.
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){audioGeneration159++;clearAudioWait159()}else if(musicPrefs.enabled&&musicContext?.state==='running'){musicStart();musicUpdateControls()}});
+};
 
 installMusic();boot145();
