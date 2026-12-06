@@ -1,6 +1,6 @@
 'use strict';
 // Adventure extension. Existing creation, careers, town facilities and save key remain authoritative.
-const R={version:'1.84',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
+const R={version:'1.85',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
 const dice=n=>Math.floor(R.random()*n), chance=p=>R.random()<p, limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hero=id=>state.roster.find(p=>p.id===+id);
 const team=()=>state.party.map(hero).filter(p=>p&&!p.stranded);
@@ -128,8 +128,9 @@ $('fieldCast').onclick=()=>{availability();if($('fieldCast').disabled)return;let
 const trapNames=['罠なし','毒針','毒ガス','石弓','爆弾','麻痺ガス','石化','魔法封印','テレポーター','警報'];
 const chestKinds=[{name:'木製宝箱',difficulty:15,multiplier:1},{name:'鉄製宝箱',difficulty:30,multiplier:2},{name:'豪華な宝箱',difficulty:45,multiplier:3},{name:'魔法の宝箱',difficulty:60,multiplier:4}];
 function createChest(force){let f=state.floor||1,k=force??Math.min(3,dice(f+1));let kind=chestKinds[k],pool=f>1?['fineSword','cursedSword','potion','antidote',...(R.stage>=4?['ringGuard','silverBow',...(f===3?['ancientCharm','flameBlade']:[])]:[])]:['potion','antidote','fineSword','cursedSword'];return {kind:k,trap:dice(trapNames.length),difficulty:kind.difficulty+f*3,investigated:false,diagnosis:null,disarmTried:false,triggered:false,disarmed:false,opened:false,goldPaid:false,gold:(15+dice(25))*kind.multiplier*f,items:[{id:pool[dice(pool.length)],identified:false,cursed:false}],message:'宝箱を発見した。'}}
-function canDropChest(b){return !!b?.fixed}
-function afterVictory(){let b=state.battle;if(!b||b.phase!=='result')return;state.battle=null;if(state.pendingChest){state.chest=state.pendingChest;delete state.pendingChest}else if(canDropChest(b)){state.chest=createChest(b.fixed==='secretGuardian2'?2:undefined);if(b.fixed==='secretGuardian2'){state.story.secretChest=true;state.chest.items=[{id:'fineSword',identified:false,cursed:false}]}}save();if(state.chest)chestUI();else exploreUI()}
+const CHEST_DROP_RATE185=.5;
+function canDropChest(b){return !!b&&b.phase==='result'&&chance(CHEST_DROP_RATE185)}
+function afterVictory(){let b=state.battle;if(!b||b.phase!=='result')return;state.battle=null;if(state.pendingChest){state.chest=state.pendingChest;delete state.pendingChest}else {if(b.fixed==='secretGuardian2')state.story.secretChest=true;if(canDropChest(b)){state.chest=createChest(b.fixed==='secretGuardian2'?2:undefined);if(b.fixed==='secretGuardian2')state.chest.items=[{id:'fineSword',identified:false,cursed:false}]}}save();if(state.chest)chestUI();else exploreUI()}
 function trapSkill(p){return limit(.30+p.lv*.018+(p.stats[4]+p.stats[5])*.009+(['盗賊','忍者'].includes(p.job)?.28:0)-(state.chest?.difficulty||0)*.007,.05,.95)}
 function investigateChest(p){let c=state.chest;if(!c||!able(p)||c.investigated||c.opened)return false;c.investigated=true;c.diagnosis=chance(trapSkill(p))?c.trap:dice(trapNames.length);c.message=p.name+'の調査：'+trapNames[c.diagnosis]+'（誤認の可能性があります）。';save();return true}
 function disarmChest(p,guess){let c=state.chest;if(!c||!able(p)||c.disarmTried||c.opened)return false;c.disarmTried=true;if(+guess===c.trap&&chance(trapSkill(p))){c.disarmed=true;c.message='罠を解除した。';save();return true}c.message='解除に失敗した。';triggerTrap(p);save();return false}
