@@ -1,6 +1,6 @@
 'use strict';
 // Adventure extension. Existing creation, careers, town facilities and save key remain authoritative.
-const R={version:'1.87',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
+const R={version:'1.88',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
 const dice=n=>Math.floor(R.random()*n), chance=p=>R.random()<p, limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hero=id=>state.roster.find(p=>p.id===+id);
 const team=()=>state.party.map(hero).filter(p=>p&&!p.stranded);
@@ -696,5 +696,16 @@ mazeMap=function(d){if((state.floor||1)!==1)return map187(d);
  for(let [x,y,a,b] of edges184[1]){let k=cellKey(x,y),n=cellKey(a,b),t=tile(x,y);if(!seen.has(k)&&!seen.has(n)||t==='S'&&!d.discovered.includes(k))continue;let cx=(x+a+1)*5,cy=(y+b+1)*5,vertical=x!==a;out+='<path d="M'+(cx-(vertical?0:3))+' '+(cy-(vertical?3:0))+'L'+(cx+(vertical?0:3))+' '+(cy+(vertical?3:0))+'" stroke="#e9ae57" stroke-width="2.4"/>'}
  for(let r of rooms180[1])if(seen.has(cellKey(r.x,r.y))&&state.defeated[r.id])out+='<circle cx="'+(r.x*10+5)+'" cy="'+(r.y*10+5)+'" r="2.5" fill="#8caaa0"/>';
  let [dx,dy]=directions[d.dir],cx=d.x*10+5,cy=d.y*10+5;return out+'<circle cx="'+cx+'" cy="'+cy+'" r="3.5" fill="#f8d28b"/><path d="M'+cx+' '+cy+'l'+dx*6+' '+dy*6+'" stroke="#fff" stroke-width="2"/></svg>'};
+
+
+/* Ver.1.88 — batch rest using the same per-character rules as individual rest. */
+function restGroup188(stable,ids=state.party.slice(),random=Math.random){
+ let results=[];
+ for(let id of [...new Set(ids)]){let p=hero(id);if(!p||!state.party.includes(p.id))continue;let result=restHero(p,stable,random);results.push({name:p.name,result})}
+ return results
+}
+function restSummary188(rows,stable){let ok=rows.filter(x=>x.result.ok),fail=rows.filter(x=>!x.result.ok);return '<h3>一括宿泊結果：'+ok.length+'人完了'+(fail.length?' ／ '+fail.length+'人対象外':'')+'</h3><p>宿泊費合計 '+(stable?0:ok.length*100)+'G</p>'+rows.map(({name,result:r})=>{if(!r.ok)return '<div class="entry"><strong>'+esc(name)+'</strong><p>'+esc(r.message)+'</p></div>';let g=r.growth;return '<div class="entry"><strong>'+esc(name)+'</strong><p>HP '+r.hp+'/'+r.maxHp+' ／ 魔法使用回数全快</p>'+(g.level>g.old?'<p class="gold">レベルアップ！ Lv.'+g.old+' → '+g.level+' ／ 最大HP ＋'+g.hpGain+'</p><p>'+g.changes.map((n,i)=>n?statNames[i]+(n>0?'＋':'−')+Math.abs(n):'').filter(Boolean).join('・')+'</p>'+(g.learned.length?'<p>習得魔法：'+g.learned.map(esc).join('・')+'</p>':''):'')+'</div>'}).join('')}
+const restUI188=restUI;
+restUI=function(stable,message=''){restUI188(stable,message);let members=team(),eligible=members.filter(p=>heroStatus(p)==='正常'&&(stable||p.gold>=100)),panel=app.querySelector('.panel');if(!panel)return;let section=document.createElement('div');section.className='royal-quest rest-group188';section.innerHTML='<h3>パーティー一括宿泊</h3><p>'+eligible.length+' / '+members.length+'人 宿泊可能 ／ 合計 '+(stable?0:eligible.length*100)+'G</p><button class="primary" id="restAll188" '+(!eligible.length?'disabled':'')+'>全員まとめて宿泊（'+(stable?'無料':eligible.length*100+'G')+'）</button>'+(eligible.length<members.length?'<p class="muted">状態異常・所持金不足の冒険者は対象外となります。</p>':'');let first=panel.querySelector('.royal-quest');if(first)first.after(section);else panel.prepend(section);$('restAll188').onclick=()=>{if($('restAll188').disabled)return;ask('宿泊可能な'+eligible.length+'人をまとめて宿泊させますか？（合計 '+(stable?0:eligible.length*100)+'G）',()=>{let button=$('restAll188');if(button)button.disabled=true;let rows=restGroup188(stable);save();restUI(stable,restSummary188(rows,stable))})}};
 
 installMusic();boot145();
