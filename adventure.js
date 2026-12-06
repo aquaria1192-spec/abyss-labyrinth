@@ -1,6 +1,6 @@
 'use strict';
 // Adventure extension. Existing creation, careers, town facilities and save key remain authoritative.
-const R={version:'1.80',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
+const R={version:'1.84',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
 const dice=n=>Math.floor(R.random()*n), chance=p=>R.random()<p, limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hero=id=>state.roster.find(p=>p.id===+id);
 const team=()=>state.party.map(hero).filter(p=>p&&!p.stranded);
@@ -624,26 +624,60 @@ const ui175=battleUI;
 battleUI=function(){ui175();if(view!=='battle'||!state.battle)return;let b=state.battle;if(remember175)for(let p of team().filter(able)){let c=state.lastCommands175?.[p.id],cmd=$('cmd-'+p.id);if(!c||!cmd)continue;for(let [field,value] of [['cmd',c.type],['target',c.group],['spell',c.spell],['skill',c.skill],['ally',c.ally]]){let n=$(field+'-'+p.id);if(n&&Array.from(n.options).some(o=>o.value===String(value)&&!o.disabled))n.value=String(value)}cmd.onchange?.()}let footer=app.querySelector('.classic-battle-footer');if(footer){let settings=document.createElement('div');settings.className='battle-options175';settings.innerHTML='<label>演出速度<select id="battleSpeed175"><option value="normal">通常</option><option value="fast">高速</option><option value="instant">即時</option></select></label><label><input id="battleRemember175" type="checkbox">前回コマンド</label>';footer.prepend(settings);$('battleSpeed175').value=speed175;$('battleRemember175').checked=remember175;$('battleSpeed175').onchange=()=>{speed175=$('battleSpeed175').value;saveOptions175()};$('battleRemember175').onchange=()=>{remember175=$('battleRemember175').checked;saveOptions175()}}replay175(b)};
 
 
-/* Ver.1.80: sixteen room centers per floor, stable encounter IDs, repeatable guardians. */
-const roomCenters180=[];
-for(let y of [3,7,11,15])for(let x of [3,7,11,15])roomCenters180.push([x,y]);
-const rooms180={};
-for(let f=1;f<=10;f++){
- let m=maps[f],pool=enemies.filter(e=>e.floor===f&&!e.boss),rooms=[];
- for(let [x,y] of roomCenters180){
-  // Only open walls; never move existing stairs, locks, keys or discovered features.
-  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if(m[y+dy][x+dx]==='#')m[y+dy][x+dx]='.';
-  if((f===1&&x===7&&y===7)||(f===2&&x===11&&y===11))continue;
-  let n=rooms.length,enemy=pool[(n+f-1)%pool.length];
-  rooms.push({id:'guardianRoom'+f+':'+x+','+y,x,y,enemies:[enemy.id],respawn:'entry'});
+
+/* Ver.1.81–1.84: deterministic winding mazes, optional secret shortcuts, room encounters.
+   Keep important event coordinates; migrate old positions to nearest valid tiles. */
+const rooms180={},edges184={},oneWay184={},features184={};
+function rng184(seed){return ()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}}
+function edgeKey184(x,y,a,b){return [cellKey(x,y),cellKey(a,b)].sort().join('|')}
+function build184(f){
+ let rand=rng184(18400+f*971),m=Array.from({length:20},()=>Array(20).fill('#')),edges=[],rooms=[],one={},features={};
+ let dirs=[[2,0],[-2,0],[0,2],[0,-2]],visited=new Set(['1,1']),stack=[[1,1]];
+ m[1][1]='.';
+ while(stack.length){let [x,y]=stack.at(-1),opts=dirs.map(([dx,dy])=>[x+dx,y+dy]).filter(([a,b])=>a>=1&&a<=17&&b>=1&&b<=17&&!visited.has(cellKey(a,b)));if(!opts.length){stack.pop();continue}let [a,b]=opts[Math.floor(rand()*opts.length)];visited.add(cellKey(a,b));m[b][a]=m[(b+y)/2][(a+x)/2]='.';stack.push([a,b])}
+ // Open a small number of loops, not a regular grid.
+ let candidates=[];for(let y=1;y<=17;y++)for(let x=1;x<=17;x++)if(m[y][x]==='#'&&((x%2===0&&y%2===1)||(x%2===1&&y%2===0)))candidates.push([x,y]);
+ for(let k=0;k<3+f%4&&candidates.length;k++){let i=Math.floor(rand()*candidates.length),[x,y]=candidates.splice(i,1)[0];m[y][x]='.'}
+ // Preserve the coordinates of the entrance, boss, key, inscription, and special guardians.
+ let reserved=new Set(['1,1','17,17','17,5','13,9','5,9','11,11','7,7']);
+ let chosen=[[3,3],[7,3],[11,3],[15,3],[3,7],[7,7],[11,7],[15,7],[3,11],[7,11],[11,11],[15,11],[3,15],[7,15],[11,15],[15,15]].filter(([x,y])=>!reserved.has(cellKey(x,y)));
+ let count=6+f%3;
+ for(let k=0;k<count;k++){let i=Math.floor(rand()*chosen.length),[x,y]=chosen.splice(i,1)[0];let w=k%3===0?1:0,hh=k%3===1?1:0;
+  // Rectangular chambers with varied footprints; keep corridors between them.
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++)if((w||hh||dx===0||dy===0)&&x+dx>=1&&x+dx<=17&&y+dy>=1&&y+dy<=17)m[y+dy][x+dx]='.';
+  let pool=enemies.filter(e=>e.floor===f&&!e.boss),enemy=pool[(k+f)%pool.length];rooms.push({id:'guardianRoom'+f+':'+x+','+y,x,y,enemies:[enemy.id],respawn:'entry'});
  }
- rooms180[f]=rooms;
+ m[1][1]='E';m[17][17]='T';m[5][17]='K';
+ // Existing important encounters are on odd/odd cells and remain reachable.
+ // Optional hidden passages across formerly solid walls: the original path remains open.
+ let secretCandidates=[];for(let y=1;y<=17;y++)for(let x=2;x<=16;x+=2)if(y%2===1&&m[y][x]==='#'&&m[y][x-1]!== '#'&&m[y][x+1]!=='#')secretCandidates.push([x,y]);
+ for(let k=0;k<Math.min(3,secretCandidates.length);k++){let i=Math.floor(rand()*secretCandidates.length),[x,y]=secretCandidates.splice(i,1)[0];m[y][x]='S';edges.push([x,y,x-1,y],[x,y,x+1,y])}
+ // One-way shortcut opens a previously closed connector, with a normal alternative route.
+ let ow=secretCandidates.find(([x,y])=>m[y][x]==='#');if(ow){let [x,y]=ow;m[y][x]='D';edges.push([x,y,x-1,y]);one[edgeKey184(x-1,y,x,y)]={from:cellKey(x-1,y),to:cellKey(x,y)}}
+ // Optional conventional room entrances; no extra locks on the mandatory route.
+ for(let r of rooms.slice(0,3)){let x=r.x,y=r.y,a=x-1,b=y;if(m[b]?.[a]==='.'&&m[y][x]==='.'){m[y][x]='D';edges.push([x,y,a,b])}}
+ let options=[];for(let y=1;y<=17;y++)for(let x=1;x<=17;x++)if(m[y][x]==='.'&&!reserved.has(cellKey(x,y))&&!rooms.some(r=>r.x===x&&r.y===y)&&((x+y)%2===1))options.push([x,y]);
+ let kinds=f===1?[]:f===2?['dark']:f===3?['warp']:f===4?['rotate']:f===5?['dark','rotate']:f===6?['silence','rotate']:f===7?['rotate','dark']:f===8?['warp','silence']:['warp','dark','silence'];
+ for(let kind of kinds){if(!options.length)break;let i=Math.floor(rand()*options.length),[x,y]=options.splice(i,1)[0];features[cellKey(x,y)]=kind}
+ return {m,edges,rooms,one,features}
 }
-const fixed180=fixedAt;
-fixedAt=function(d){let old=fixed180(d);if(old)return old;return rooms180[state.floor||1]?.find(r=>r.x===d.x&&r.y===d.y)||null};
-const map180=mazeMap;
-mazeMap=function(d){let html=map180(d),marks=(rooms180[state.floor||1]||[]).filter(r=>d.seen.includes(cellKey(r.x,r.y))).map(r=>'<circle cx="'+(r.x*10+5)+'" cy="'+(r.y*10+5)+'" r="2.6" fill="'+(state.defeated[r.id]?'#8caaa0':'#e16c50')+'"><title>'+(state.defeated[r.id]?'討伐済み':'固定敵の部屋')+'</title></circle>').join('');return html.replace('</svg>',marks+'</svg>')};
-const explore180=exploreUI;
-exploreUI=function(message=''){explore180(message);if(view!=='explore')return;let rs=rooms180[state.floor||1]||[],count=rs.filter(r=>state.defeated[r.id]).length,box=app.querySelector('.classic-message')||app.querySelector('.maze-message');if(box){let p=document.createElement('p');p.className='room-progress180';p.textContent='固定敵の部屋：'+count+' / '+rs.length+' 討伐済み（赤＝未討伐・緑＝討伐済み）';box.appendChild(p)}};
+for(let f=1;f<=10;f++){let built=build184(f);maps[f]=built.m;edges184[f]=built.edges;rooms180[f]=built.rooms;oneWay184[f]=built.one;features184[f]=built.features;special175[f]=built.features}
+const edge184=edgeDoor;
+edgeDoor=function(x,y,a,b){let f=state.floor||1;for(let [cx,cy,nx,ny] of edges184[f]||[]){if(x===cx&&y===cy&&a===nx&&b===ny||x===nx&&y===ny&&a===cx&&b===cy)return {t:tile(cx,cy),x:cx,y:cy,k:cellKey(cx,cy)}}return null};
+const allow184=edgeAllowed;
+edgeAllowed=function(d,x,y,a,b){let o=oneWay184[state.floor||1]?.[edgeKey184(x,y,a,b)];if(o&&cellKey(x,y)!==o.from)return false;return allow184(d,x,y,a,b)};
+const adjacent184=adjacentMaze;
+adjacentMaze=function(d,offset){let [dx,dy]=directions[(d.dir+offset+4)%4],a=d.x+dx,b=d.y+dy,o=oneWay184[state.floor||1]?.[edgeKey184(d.x,d.y,a,b)];if(o)return {label:cellKey(d.x,d.y)===o.from?'一方通行の扉':'逆方向には開かない扉',kind:'door'};return adjacent184(d,offset)};
+const fixed184=fixedAt;
+fixedAt=function(d){let old=fixed184(d);if(old)return old;return rooms180[state.floor||1]?.find(r=>r.x===d.x&&r.y===d.y)||null};
+function nearest184(f,x,y){let m=maps[f]||maps[1],best=[1,1],dist=Infinity;for(let b=1;b<=17;b++)for(let a=1;a<=17;a++)if(m[b][a]!== '#'&&m[b][a]!=='S'&&Math.abs(a-x)+Math.abs(b-y)<dist){best=[a,b];dist=Math.abs(a-x)+Math.abs(b-y)}return best}
+const migrate184=migrate;
+migrate=function(){if(state.mazeRevision!==184){let f=Number.isInteger(state.floor)&&state.floor>=1&&state.floor<=10?state.floor:1;let done=new Set();function repair(d,f){if(!d||done.has(d))return;done.add(d);let [x,y]=nearest184(f,Number(d.x)||1,Number(d.y)||1);d.x=x;d.y=y;d.seen=[cellKey(x,y)];d.opened=[];d.discovered=[];d.unlocked=[];d.dir=Number.isInteger(d.dir)&&d.dir>=0&&d.dir<4?d.dir:1}repair(state.explore,f);for(let [k,d] of Object.entries(state.floors||{}))repair(d,+k);for(let r of state.rescues||[]){let [x,y]=nearest184(r.floor,r.x,r.y);r.x=x;r.y=y;for(let id of r.ids||[]){let p=hero(id);if(p?.stranded){p.stranded.x=x;p.stranded.y=y}}}state.autoRoute=null;state.mazeRevision=184}migrate184()};
+const map184=mazeMap;
+mazeMap=function(d){let html=map184(d),rs=rooms180[state.floor||1]||[],marks=rs.filter(r=>d.seen.includes(cellKey(r.x,r.y))&&state.defeated[r.id]).map(r=>'<circle cx="'+(r.x*10+5)+'" cy="'+(r.y*10+5)+'" r="2.5" fill="#8caaa0"><title>討伐済み</title></circle>').join('');return html.replace('</svg>',marks+'</svg>')};
+const move184=afterMove;
+afterMove=function(d,before){if(d.steps!==before&&state.floor<=3){let effect=features184[state.floor]?.[cellKey(d.x,d.y)];if(effect==='dark')R.message='暗闇に包まれた。';if(effect==='warp'){d.x=5;d.y=9;markSeen(d);R.message='転移床が作動した。'}}return move184(d,before)};
+const explore184=exploreUI;
+exploreUI=function(message=''){explore184(message);if(view!=='explore')return;let box=app.querySelector('.classic-message')||app.querySelector('.maze-message');if(box){let p=document.createElement('p');p.className='room-progress180';p.textContent='探索済みの部屋：緑印は固定敵の討伐済み地点。隠し扉は正面を調べて発見できます。';box.appendChild(p)}};
 
 installMusic();boot145();
