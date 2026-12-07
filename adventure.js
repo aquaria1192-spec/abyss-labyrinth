@@ -1,6 +1,6 @@
 'use strict';
 // Adventure extension. Existing creation, careers, town facilities and save key remain authoritative.
-const R={version:'1.94',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
+const R={version:'1.95',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
 const dice=n=>Math.floor(R.random()*n), chance=p=>R.random()<p, limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hero=id=>state.roster.find(p=>p.id===+id);
 const team=()=>state.party.map(hero).filter(p=>p&&!p.stranded);
@@ -771,7 +771,7 @@ shop=function(id,mode='buy',message=''){shop193(id,mode,message);let select=$('s
 /* Ver.1.94 — normal encounters contain multiple enemies; boss remains unique.
    Small silhouettes are arranged inside each group without enlarging the scene. */
 function encounterCount194(m){if(m.boss)return 1;let cap=Math.min(9,Math.max(3,Number(m.max)||2));return 2+dice(cap-1)}
-function groupArt194(e,count){return '<div class="group-art194" data-members="'+count+'" aria-label="'+esc(e.name)+' '+count+'体">'+Array.from({length:count},()=>sprite(e)).join('')+'</div>'}
+function groupArt194(e,count){return count>0?sprite(e):''}
 const battle194=battleUI;
 battleUI=function(){battle194();if(view!=='battle'||state.battle?.phase!=='commands'||pending191(state.battle))return;let overlay=app.querySelector('.enemy-groups');if(!overlay)return;let groups=visibleEnemyGroups160(state.battle.groups);overlay.dataset.count=String(groups.length);overlay.innerHTML=groups.map(g=>{let live=g.members.filter(enemyAlive);return '<div>'+groupArt194(live[0],live.length)+'<strong>'+esc(g.name)+' ×'+live.length+'</strong><small>'+live.map(e=>esc(e.effects?.sleep?'睡眠':e.status||'正常')).join('・')+'</small></div>'}).join('')};
 
