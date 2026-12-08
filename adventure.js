@@ -1,6 +1,6 @@
 'use strict';
 // Adventure extension. Existing creation, careers, town facilities and save key remain authoritative.
-const R={version:'1.96',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
+const R={version:'1.97',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
 const dice=n=>Math.floor(R.random()*n), chance=p=>R.random()<p, limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hero=id=>state.roster.find(p=>p.id===+id);
 const team=()=>state.party.map(hero).filter(p=>p&&!p.stranded);
@@ -130,7 +130,7 @@ const chestKinds=[{name:'木製宝箱',difficulty:15,multiplier:1},{name:'鉄製
 function createChest(force){let f=state.floor||1,k=force??Math.min(3,dice(f+1));let kind=chestKinds[k],pool=f>1?['fineSword','cursedSword','potion','antidote',...(R.stage>=4?['ringGuard','silverBow',...(f===3?['ancientCharm','flameBlade']:[])]:[])]:['potion','antidote','fineSword','cursedSword'];return {kind:k,trap:dice(trapNames.length),difficulty:kind.difficulty+f*3,investigated:false,diagnosis:null,disarmTried:false,triggered:false,disarmed:false,opened:false,goldPaid:false,gold:(15+dice(25))*kind.multiplier*f,items:[{id:pool[dice(pool.length)],identified:false,cursed:false}],message:'宝箱を発見した。'}}
 const CHEST_DROP_RATE185=.5;
 function canDropChest(b){return !!b&&b.phase==='result'&&(/^boss(?:[1-9]|10)$/.test(b.fixed||'')||b.groups?.some(g=>g.members.some(e=>e.boss))||chance(CHEST_DROP_RATE185))}
-function afterVictory(){let b=state.battle;if(!b||b.phase!=='result')return;state.battle=null;if(state.pendingChest){state.chest=state.pendingChest;delete state.pendingChest}else {if(b.fixed==='secretGuardian2')state.story.secretChest=true;if(canDropChest(b)){state.chest=createChest(b.fixed==='secretGuardian2'?2:undefined);if(b.fixed==='secretGuardian2')state.chest.items=[{id:'fineSword',identified:false,cursed:false}]}}save();if(state.chest)chestUI();else exploreUI()}
+function afterVictory(){let b=state.battle;if(!b||b.phase!=='result')return;state.battle=null;if(state.pendingChest){state.chest=state.pendingChest;delete state.pendingChest}else {if(b.fixed==='secretGuardian2')state.story.secretChest=true;if(canDropChest(b)){state.chest=createChest(b.fixed==='secretGuardian2'?2:undefined,b);if(b.fixed==='secretGuardian2')state.chest.items[0]={id:'fineSword',identified:false,cursed:false}}}save();if(state.chest)chestUI();else exploreUI()}
 function trapSkill(p){return limit(.30+p.lv*.018+(p.stats[4]+p.stats[5])*.009+(['盗賊','忍者'].includes(p.job)?.28:0)-(state.chest?.difficulty||0)*.007,.05,.95)}
 function investigateChest(p){let c=state.chest;if(!c||!able(p)||c.investigated||c.opened)return false;c.investigated=true;c.diagnosis=chance(trapSkill(p))?c.trap:dice(trapNames.length);c.message=p.name+'の調査：'+trapNames[c.diagnosis]+'（誤認の可能性があります）。';save();return true}
 function disarmChest(p,guess){let c=state.chest;if(!c||!able(p)||c.disarmTried||c.opened)return false;c.disarmTried=true;if(+guess===c.trap&&chance(trapSkill(p))){c.disarmed=true;c.message='罠を解除した。';save();return true}c.message='解除に失敗した。';triggerTrap(p);save();return false}
@@ -790,5 +790,15 @@ const shop196=shop;
 shop=function(id,mode='buy',message=''){shop196(id,mode,message);let filter=$('shopFilter'),select=$('shopHero');if(!filter||!select)return;let panel=select.closest('.panel'),comparison=filter.closest('.panel');if(!panel||!comparison||panel===comparison)return;let first=panel.querySelector('[data-shop]')?.closest('.entry');let legend=panel.querySelector('.equip-legend193');comparison.classList.add('shop-tools196');if(first)first.before(comparison);else if(legend)legend.after(comparison);else panel.appendChild(comparison);let tabs=panel.querySelector('[data-tab]')?.parentElement;if(tabs)tabs.classList.add('shop-tabs196')};
 const chest196=chestUI;
 chestUI=function(){chest196();if(view!=='chest')return;let panel=app.querySelector('.panel');if(!panel)return;panel.classList.add('chest-panel196');let message=panel.querySelector('[role="status"]');if(message)message.classList.add('chest-message196');let open=$('openChest');if(open)open.classList.add('primary');for(let b of panel.querySelectorAll('[data-loot]'))b.classList.add('primary')};
+
+
+/* Ver.1.97 — treasure changes only; encounter size unchanged. */
+const earlyLoot197={fineSword:1,cursedSword:2,ringGuard:1,silverBow:2,flameBlade:3,ancientCharm:3,elixir:2,scroll:2,returnStone:2};
+function lootFloor197(d){return d.floor||earlyLoot197[d.id]||1}
+function quality197(b,f){let all=b?.groups?.flatMap(g=>g.members)||[];if(all.some(e=>e.boss)||/^boss(?:[1-9]|10)$/.test(b?.fixed||''))return 3;if(!all.length)return 0;let pool=enemies.filter(e=>e.floor===f&&!e.boss),avg=pool.reduce((s,e)=>s+e.xp,0)/Math.max(1,pool.length),strength=all.reduce((s,e)=>s+(e.xp||0),0)/all.length;return (b.fixed?1:0)+(strength>=avg*1.12?1:0)}
+function pick197(pool,weight){let n=R.random()*pool.reduce((s,d)=>s+weight(d),0);for(let d of pool){n-=weight(d);if(n<0)return d}return pool[pool.length-1]}
+function loot197(f,q){let eligible=shopItems.filter(d=>lootFloor197(d)<=f),tiers=[1,2,3,4,5].filter(t=>eligible.some(d=>(d.rarity||1)===t)),base=[65,24,8,2,1];let t=pick197(tiers,t=>base[t-1]*Math.pow(1.45,q*(t-1))*Math.pow(1.12,(f-1)*(t-1)))||1;let d=pick197(eligible.filter(d=>(d.rarity||1)===t),d=>Math.max(.08,Math.pow(.48,f-lootFloor197(d)))*(d.slot?1.3:1))||itemDef('potion');return {id:d.id,identified:false,cursed:false}}
+const chest197=createChest;
+createChest=function(force,b=null){let f=Math.max(1,Math.min(10,b?.floor||state.floor||1)),q=quality197(b,f),k=force??pick197([0,1,2,3].filter(i=>i<=Math.min(3,Math.floor((f+q)/2))),i=>[55,30,12,3][i]*Math.pow(1.25,(f-1)*i/2)*Math.pow(1.7,q*i)),c=chest197(k);let min=q===3?2:f>=5?2:1,max=q===3?4:Math.max(min,Math.min(3,1+Math.floor((f+q)/3)));c.items=Array.from({length:min+dice(max-min+1)},()=>loot197(f,q));c.gold=Math.round((15+dice(25))*chestKinds[k].multiplier*f*(1+q*.45+Math.max(0,f-3)*.15));c.lootSource197={floor:f,quality:q};return c};
 
 installMusic();boot145();
