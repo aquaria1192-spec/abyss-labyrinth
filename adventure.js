@@ -1,6 +1,6 @@
 'use strict';
 // Adventure extension. Existing creation, careers, town facilities and save key remain authoritative.
-const R={version:'2.00',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
+const R={version:'2.01',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
 const dice=n=>Math.floor(R.random()*n), chance=p=>R.random()<p, limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hero=id=>state.roster.find(p=>p.id===+id);
 const team=()=>state.party.map(hero).filter(p=>p&&!p.stranded);
@@ -839,5 +839,11 @@ const baseLoot200=loot197;
 loot197=function(f,q){let eligible=shopItems.filter(d=>!d.signature200&&lootFloor197(d)<=f),tiers=[1,2,3,4,5].filter(t=>eligible.some(d=>(d.rarity||1)===t)),base=[65,24,8,2,1],t=pick197(tiers,t=>base[t-1]*Math.pow(1.45,q*(t-1))*Math.pow(1.12,(f-1)*(t-1)))||1,d=pick197(eligible.filter(d=>(d.rarity||1)===t),d=>Math.max(.08,Math.pow(.48,f-lootFloor197(d)))*(d.slot?1.3:1))||itemDef('potion');return {id:d.id,identified:false,cursed:false}};
 const chest200=createChest;
 createChest=function(force,b=null){let c=chest200(force,b),f=b?.floor||state.floor||1,ids=new Set(b?.groups?.flatMap(g=>g.members.map(e=>e.id))||[]),pool=shopItems.filter(d=>d.signature200&&d.floor<=f&&ids.has(d.signature200));if(pool.length&&chance(.18)){let d=pool[dice(pool.length)];c.items[c.items.length-1]={id:d.id,identified:false,cursed:false}}return c};
+
+
+/* Ver.2.01 — dedicated monster portraits, with the previous atlas as fallback. */
+const portrait201=new Set(["giantSpider","gnome","rogue","ghoul","mummy","ghost"]);
+const sprite201=sprite;
+sprite=function(e){if(!portrait201.has(e.id))return sprite201(e);return sprite201(e).replace('</span></div>','</span><img class="monster-portrait201" src="./monsters/'+e.id+'.webp" alt="'+esc(e.name)+'" width="640" height="640" decoding="async" onerror="this.hidden=true"></div>')};
 
 installMusic();boot145();
