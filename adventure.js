@@ -1,6 +1,6 @@
 'use strict';
 // Adventure extension. Existing creation, careers, town facilities and save key remain authoritative.
-const R={version:'1.95',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
+const R={version:'1.96',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
 const dice=n=>Math.floor(R.random()*n), chance=p=>R.random()<p, limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hero=id=>state.roster.find(p=>p.id===+id);
 const team=()=>state.party.map(hero).filter(p=>p&&!p.stranded);
@@ -774,5 +774,21 @@ function encounterCount194(m){if(m.boss)return 1;let cap=Math.min(9,Math.max(3,N
 function groupArt194(e,count){return count>0?sprite(e):''}
 const battle194=battleUI;
 battleUI=function(){battle194();if(view!=='battle'||state.battle?.phase!=='commands'||pending191(state.battle))return;let overlay=app.querySelector('.enemy-groups');if(!overlay)return;let groups=visibleEnemyGroups160(state.battle.groups);overlay.dataset.count=String(groups.length);overlay.innerHTML=groups.map(g=>{let live=g.members.filter(enemyAlive);return '<div>'+groupArt194(live[0],live.length)+'<strong>'+esc(g.name)+' ×'+live.length+'</strong><small>'+live.map(e=>esc(e.effects?.sleep?'睡眠':e.status||'正常')).join('・')+'</small></div>'}).join('')};
+
+
+/* Ver.1.96 — visual consistency across town and dungeon without altering gameplay. */
+const uiLabels196={town:'冒険者の街',castle:'王城',training:'訓練場',creation:'冒険者の作成',transfer:'転職',detail:'冒険者の詳細',tavern:'酒場',shop:'商店',inn:'宿屋',stable:'馬小屋',temple:'寺院',dungeon:'迷宮入口',explore:'迷宮探索',battle:'戦闘',result:'戦闘結果',menu:'キャンプ',inventory:'所持品管理',chest:'宝箱',codex:'冒険の記録・図鑑',puzzle:'迷宮の謎',diagnostics:'検証モード',backup:'セーブ管理',storageError:'セーブ保護'};
+const show196=show;
+show=function(name,html){show196(name,html);document.body.dataset.screen196=name;let header=document.querySelector('main>header');if(header){let crumb=header.querySelector('.screen-location196');if(!crumb){crumb=document.createElement('span');crumb.className='screen-location196';header.appendChild(crumb)}crumb.textContent=uiLabels196[name]||'';crumb.hidden=!uiLabels196[name]}};
+const town196=town;
+town=function(){town196();let grid=app.querySelector('.grid'),heroPanel=app.querySelector('.town');if(!grid||!heroPanel)return;grid.classList.add('town-facilities196');let order=['castle','dungeonPreview','training','tavern','shop','inn','stable','temple'];for(let id of order){let n=$(id);if(n&&n.parentElement===grid)grid.appendChild(n)}let dungeon=$('dungeonPreview');if(dungeon)dungeon.classList.add('primary','dungeon-entry196');let tav=$('tavern');if(tav){let n=tav.querySelector('span');if(n)n.textContent='編成・状態・装備・所持品'}let members=team();let status=document.createElement('div');status.className='town-status196';status.innerHTML='<div><small>パーティー</small><strong>'+members.length+' / 6</strong></div><div><small>所持金（合計）</small><strong>'+members.reduce((s,p)=>s+p.gold,0).toLocaleString('ja-JP')+' G</strong></div><div><small>到達可能な階層</small><strong>地下'+Math.max(1,...Object.keys(state.floors||{}).map(Number).filter(Number.isFinite),Number(state.floor)||1)+'階まで探索済み</strong></div>';status.lastElementChild.querySelector('small').textContent='探索記録';let old=heroPanel.querySelector('p.gold');if(old)old.replaceWith(status);else heroPanel.appendChild(status);let nodes=Array.from(app.children).filter(n=>n!==heroPanel&&n!==grid);if(nodes.length){let d=document.createElement('details');d.className='panel town-management196';let s=document.createElement('summary');s.textContent='セーブ管理・検証・その他の機能';d.appendChild(s);for(let n of nodes){if(n.tagName==='BUTTON'&&n.textContent==='冒険の記録・図鑑'){n.classList.add('town-record196');grid.after(n);continue}d.appendChild(n)}app.appendChild(d)}};
+const camp196=adventureMenu;
+adventureMenu=function(){camp196();let panel=app.querySelector('.camp-panel192');if(!panel)return;let body=panel.querySelector('.camp-body192');if(body){body.classList.add('camp-body196');let magic=body.querySelector('.camp-magic192');if(magic){let cast=$('fieldCast');if(cast)cast.textContent='選択した魔法を使う'}}};
+const explore196=exploreUI;
+exploreUI=function(message=''){explore196(message);if(view!=='explore')return;let menu=$('adventureMenu');if(menu)menu.textContent='キャンプ（魔法・道具・状態）';let actions=app.querySelector('.explore-actions');if(actions&&menu)actions.prepend(menu);let controls=app.querySelector('.maze-controls');if(controls){let f=controls.querySelector('[data-move="forward"]');if(f)f.classList.add('primary');let ret=$('returnTown');if(ret)ret.classList.remove('primary')}};
+const shop196=shop;
+shop=function(id,mode='buy',message=''){shop196(id,mode,message);let filter=$('shopFilter'),select=$('shopHero');if(!filter||!select)return;let panel=select.closest('.panel'),comparison=filter.closest('.panel');if(!panel||!comparison||panel===comparison)return;let first=panel.querySelector('[data-shop]')?.closest('.entry');let legend=panel.querySelector('.equip-legend193');comparison.classList.add('shop-tools196');if(first)first.before(comparison);else if(legend)legend.after(comparison);else panel.appendChild(comparison);let tabs=panel.querySelector('[data-tab]')?.parentElement;if(tabs)tabs.classList.add('shop-tabs196')};
+const chest196=chestUI;
+chestUI=function(){chest196();if(view!=='chest')return;let panel=app.querySelector('.panel');if(!panel)return;panel.classList.add('chest-panel196');let message=panel.querySelector('[role="status"]');if(message)message.classList.add('chest-message196');let open=$('openChest');if(open)open.classList.add('primary');for(let b of panel.querySelectorAll('[data-loot]'))b.classList.add('primary')};
 
 installMusic();boot145();
