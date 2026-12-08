@@ -1,6 +1,6 @@
 'use strict';
 // Adventure extension. Existing creation, careers, town facilities and save key remain authoritative.
-const R={version:'1.97',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
+const R={version:'2.00',stage:5,random:()=>Math.random(),cooldown:3,encounter:[0,.12,.15,.18,.16,.17,.18,.18,.19,.19,.20]};
 const dice=n=>Math.floor(R.random()*n), chance=p=>R.random()<p, limit=(v,a,b)=>Math.max(a,Math.min(b,v));
 const hero=id=>state.roster.find(p=>p.id===+id);
 const team=()=>state.party.map(hero).filter(p=>p&&!p.stranded);
@@ -800,5 +800,44 @@ function pick197(pool,weight){let n=R.random()*pool.reduce((s,d)=>s+weight(d),0)
 function loot197(f,q){let eligible=shopItems.filter(d=>lootFloor197(d)<=f),tiers=[1,2,3,4,5].filter(t=>eligible.some(d=>(d.rarity||1)===t)),base=[65,24,8,2,1];let t=pick197(tiers,t=>base[t-1]*Math.pow(1.45,q*(t-1))*Math.pow(1.12,(f-1)*(t-1)))||1;let d=pick197(eligible.filter(d=>(d.rarity||1)===t),d=>Math.max(.08,Math.pow(.48,f-lootFloor197(d)))*(d.slot?1.3:1))||itemDef('potion');return {id:d.id,identified:false,cursed:false}}
 const chest197=createChest;
 createChest=function(force,b=null){let f=Math.max(1,Math.min(10,b?.floor||state.floor||1)),q=quality197(b,f),k=force??pick197([0,1,2,3].filter(i=>i<=Math.min(3,Math.floor((f+q)/2))),i=>[55,30,12,3][i]*Math.pow(1.25,(f-1)*i/2)*Math.pow(1.7,q*i)),c=chest197(k);let min=q===3?2:f>=5?2:1,max=q===3?4:Math.max(min,Math.min(3,1+Math.floor((f+q)/3)));c.items=Array.from({length:min+dice(max-min+1)},()=>loot197(f,q));c.gold=Math.round((15+dice(25))*chestKinds[k].multiplier*f*(1+q*.45+Math.max(0,f-3)*.15));c.lootSource197={floor:f,quality:q};return c};
+
+
+/* Ver.1.98–2.00: 53 additional ordinary monsters, unique encounter identities,
+   role-based stats, and floor-limited signature loot. Existing monster IDs stay intact. */
+const monsterRows200={
+1:[['giantSpider','ジャイアントスパイダー','poison',2,'火'],['gnome','ノーム','guard',3,'雷'],['rogue','ローグ','swift',9,'土'],['viper','ヴァイパー','poison',2,'氷'],['giantBeetle','ジャイアントビートル','guard',7,'雷']],
+2:[['ghoul','グール','undead',6,'光'],['mummy','マミー','guardUndead',6,'火'],['ghost','ゴースト','mageUndead',10,'光'],['revenant','レヴナント','guardUndead',5,'光'],['boneArcher','骸骨の弓兵','swiftUndead',5,'火'],['cryptSpider','墓地蜘蛛','poison',2,'火']],
+3:[['gargoyle','ガーゴイル','guard',12,'雷'],['minotaur','ミノタウロス','heavy',7,'氷'],['darkMage','ダークメイジ','mage',11,'光'],['harpy','ハーピー','silence',2,'雷'],['livingArmor','リビングアーマー','guard',5,'雷'],['medusa','メデューサ','stone',10,'火']],
+4:[['troll','トロール','heavy',7,'火'],['basilisk','バジリスク','stone',8,'氷'],['caveWorm','ケイブワーム','poison',0,'雷'],['crystalBat','水晶蝙蝠','swift',2,'雷'],['rockElemental','岩の精霊','guard',12,'雷']],
+5:[['vampire','ヴァンパイア','drain',10,'光'],['deathKnight','デスナイト','guardUndead',5,'光'],['lich','リッチ','mageUndead',11,'光'],['boneDragon','骨竜','heavyUndead',15,'光'],['banshee','バンシー','silenceUndead',10,'光']],
+6:[['fireGiant','ファイアジャイアント','heavy',7,'氷'],['hellhound','ヘルハウンド','swift',8,'氷'],['salamanderEnemy','火蜥蜴','fire',8,'氷'],['magmaSlime','マグマスライム','guard',0,'氷'],['infernalSorcerer','煉獄の魔術師','fire',11,'氷']],
+7:[['frostGiant','フロストジャイアント','heavy',7,'火'],['iceDragon','アイスドラゴン','ice',15,'火'],['snowWolf','スノーウルフ','swift',8,'火'],['iceGolem','氷のゴーレム','guard',12,'火'],['frostWitch','氷霜の魔女','ice',11,'火']],
+8:[['archDemon','アークデーモン','mage',15,'光'],['succubus','サキュバス','confuse',10,'光'],['devil','デビル','heavy',7,'光'],['imp','インプ','swift',2,'光'],['demonGuard','魔界の近衛兵','guard',5,'光']],
+9:[['chaosKnight','カオスナイト','guard',5,'光'],['behemoth','ベヒーモス','heavy',7,'雷'],['chimera','キマイラ','fire',15,'氷'],['voidEye','ヴォイドアイ','confuse',10,'光'],['chaosElemental','混沌の精霊','mage',12,'光']],
+10:[['greaterDemon','グレーターデーモン','mage',15,'光'],['elderLich','エルダーリッチ','mageUndead',11,'光'],['warGod','破滅の魔神','heavy',7,'光'],['abyssHydra','深淵のヒュドラ','poison',15,'雷'],['doomKnight','終焉の騎士','guardUndead',5,'光'],['abyssWatcher','深淵の監視者','stone',10,'光']]
+};
+const newMonsterIds200=new Set();
+for(let [floor,rows] of Object.entries(monsterRows200)){let f=+floor,pool=enemies.filter(e=>e.floor===f&&!e.boss),avg=k=>pool.reduce((n,e)=>n+(e[k]||0),0)/pool.length;for(let [id,name,role,spriteIndex,weak] of rows){let guard=role.startsWith('guard'),heavy=role.startsWith('heavy'),fast=role.startsWith('swift'),undead=role.toLowerCase().includes('undead')||role==='drain',mage=role.startsWith('mage')||['fire','ice'].includes(role),strong=heavy||guard||mage||role==='stone',inflict=role==='poison'?'poison':role==='stone'?'stone':role.startsWith('silence')?'silence':role==='confuse'?'confuse':role==='drain'?'poison':null,round=(v)=>Math.max(1,Math.round(v));let def={id,name,floor:f,hp:round(avg('hp')*(guard?1.30:heavy?1.2:fast?.78:mage?.86:1)),power:round(avg('power')*(heavy?1.28:fast?.87:mage?1.08:1)),ac:Math.round(avg('ac'))-(guard?2:0),speed:round(avg('speed')*(fast?1.3:guard?.8:1)),xp:round(avg('xp')*(strong?1.25:fast?.85:1.05)),gold:round(avg('gold')*(strong?1.2:1)),sprite:spriteIndex,max:fast?4:2,weight:strong?1:2,defense:guard?2:0,undead,boss:false,resist:{[weak]:1.4},role200:role,magic:mage?(f>=6&&role.startsWith('mage')?'group':'single'):undefined,inflict:inflict||undefined};if(role==='fire')def.resist['火']=.45;if(role==='ice')def.resist['氷']=.45;if(undead){def.resist['闇']=.5;def.resist['光']=1.5}enemies.push(def);newMonsterIds200.add(id)}}
+const specialEnemy200=enemyTurn;
+enemyTurn=function(e){if(!newMonsterIds200.has(e.id)||!enemyAlive(e)||e.effects.sleep||e.status==='麻痺')return specialEnemy200(e);let role=e.role200||'',p=living()[dice(living().length)];if(!p)return;if(role==='drain'&&chance(.22)){let before=p.hp,n=Math.max(1,Math.floor(e.power*.65));hurt(p,n);e.hp=Math.min(e.maxHp||e.hp,e.hp+Math.max(0,before-p.hp));logBattle(e.name+'の吸血：'+p.name+'に'+(before-p.hp)+'ダメージ');return}if((role==='fire'||role==='ice')&&!e.effects.silence&&chance(.3)){let element=role==='fire'?'火':'氷',targets=e.floor>=7?living():[p];for(let q of targets){let n=Math.max(1,Math.floor((e.power+2)*(1-(q.buffs.resist?.value||0))));hurt(q,n);logBattle(e.name+'の'+element+'の息吹：'+q.name+'に'+n+'ダメージ')}return}return specialEnemy200(e)};
+// Signature gear is only drawn from a chest won against its designated enemy.
+// Each floor has one signature item, available through normal identification.
+const signatures200=[
+[1,'giantSpider','spiderDagger','蜘蛛糸の短剣','weapon',5,'盗賊 忍者 戦士','無'],
+[2,'boneArcher','boneBow','骨の長弓','weapon',11,'狩人 盗賊 戦士 忍者 吟遊詩人','闇'],
+[3,'minotaur','minotaurAxe','猛牛の戦斧','weapon',16,'戦士 君主 暗黒騎士','無'],
+[4,'basilisk','basiliskRing','石眼の指輪','accessory',3,'*','無'],
+[5,'vampire','vampireBlade','吸血鬼の剣','weapon',23,'戦士 侍 君主 暗黒騎士','闇'],
+[6,'fireGiant','fireGiantArmor','炎巨人の鎧','armor',11,'戦士 僧侶 侍 君主 暗黒騎士','火'],
+[7,'iceDragon','iceDragonStaff','氷竜の杖','weapon',18,'魔術師 僧侶 司教 召喚士 錬金術師','氷'],
+[8,'archDemon','demonBlade','魔王の刃','weapon',36,'戦士 侍 君主 暗黒騎士 忍者','闇'],
+[9,'behemoth','behemothArmor','巨獣の鎧','armor',15,'戦士 僧侶 侍 君主 暗黒騎士','無'],
+[10,'elderLich','lichStaff','古代死霊の杖','weapon',25,'魔術師 僧侶 司教 召喚士 錬金術師','闇']
+];
+for(let [f,enemy,id,name,slot,power,jobsAllowed,element] of signatures200)shopItems.push({id,name,type:slot==='weapon'?'武器':slot==='armor'?'防具':'装飾品',slot,power,jobs:jobsAllowed,element,price:300+f*900,stock:0,rarity:Math.min(5,2+Math.floor(f/3)),floor:f,signature200:enemy,hit:slot==='weapon'?4:0,range:id==='boneBow'?3:slot==='weapon'&&id.endsWith('Staff')?2:1,attacks:1,acBonus:slot==='weapon'?0:-power});
+const baseLoot200=loot197;
+loot197=function(f,q){let eligible=shopItems.filter(d=>!d.signature200&&lootFloor197(d)<=f),tiers=[1,2,3,4,5].filter(t=>eligible.some(d=>(d.rarity||1)===t)),base=[65,24,8,2,1],t=pick197(tiers,t=>base[t-1]*Math.pow(1.45,q*(t-1))*Math.pow(1.12,(f-1)*(t-1)))||1,d=pick197(eligible.filter(d=>(d.rarity||1)===t),d=>Math.max(.08,Math.pow(.48,f-lootFloor197(d)))*(d.slot?1.3:1))||itemDef('potion');return {id:d.id,identified:false,cursed:false}};
+const chest200=createChest;
+createChest=function(force,b=null){let c=chest200(force,b),f=b?.floor||state.floor||1,ids=new Set(b?.groups?.flatMap(g=>g.members.map(e=>e.id))||[]),pool=shopItems.filter(d=>d.signature200&&d.floor<=f&&ids.has(d.signature200));if(pool.length&&chance(.18)){let d=pool[dice(pool.length)];c.items[c.items.length-1]={id:d.id,identified:false,cursed:false}}return c};
 
 installMusic();boot145();
