@@ -869,7 +869,7 @@ window.abyssCloudBridge={
  blocked:()=>saveBlocked,
  read:()=>localStorage.getItem(key),
  validate:raw=>{let v=JSON.parse(raw);validateBackup(v);if(v.saveMode==='test'||v.roster.some(p=>p.demo))throw Error('検証データは同期できません');return v},
- apply:raw=>{if(sandboxMode||saveBlocked)throw Error('通常モードで実行してください');let v=window.abyssCloudBridge.validate(raw),before=state,old=localStorage.getItem(key);if(old!==null)localStorage.setItem(key+'-cloud-recovery',old);try{state=v;migrate();state.saveMode='normal';if(!save213Local())throw Error('端末への保存に失敗しました');localSeen213=localStorage.getItem(key);resumeAdventure()}catch(e){state=before;if(old===null)localStorage.removeItem(key);else localStorage.setItem(key,old);localSeen213=old;throw e}},
+ apply:raw=>{if(sandboxMode||saveBlocked||!guard213())throw Error('通常モードで実行してください');let v=window.abyssCloudBridge.validate(raw),before=state,old=localStorage.getItem(key);if(old!==null)localStorage.setItem(key+'-cloud-recovery',old);try{state=v;migrate();state.saveMode='normal';if(!save213Local())throw Error('端末への保存に失敗しました');localSeen213=localStorage.getItem(key);resumeAdventure()}catch(e){state=before;if(old===null)localStorage.removeItem(key);else localStorage.setItem(key,old);localSeen213=old;throw e}},
  recovery:()=>localStorage.getItem(key+'-cloud-recovery')
 };
 const save213Local=save;
@@ -879,7 +879,7 @@ function guard213(){try{if(localStorage.getItem(key)!==localSeen213){reportStora
 save=function(){if(saveBlocked||(!sandboxMode&&!guard213()))return false;if(!sandboxMode){state.saveMode='normal';if(JSON.stringify(state)===localSeen213)return true}let ok=save213Local();if(ok&&!sandboxMode){localSeen213=localStorage.getItem(key);window.abyssCloud?.changed()}return ok};
 window.addEventListener('storage',e=>{if(e.key===key&&!sandboxMode){guard213();window.abyssCloud?.render()}});
 const show213=show;
-function lock220(){if(!saveBlocked)return;app.inert=true;if(document.getElementById('saveLock220'))return;const d=document.createElement('dialog');d.id='saveLock220';d.innerHTML='<h2>セーブを保護しました</h2><p>保存が停止されています。別タブの更新または端末の保存容量を確認して再読み込みしてください。</p><button>再読み込み</button>';d.querySelector('button').onclick=()=>location.reload();d.addEventListener('cancel',e=>e.preventDefault());document.body.append(d);d.showModal()}
+function lock220(){if(!saveBlocked)return;app.inert=true;if(document.getElementById('saveLock220'))return;const d=document.createElement('dialog');d.id='saveLock220';d.innerHTML='<h2>セーブを保護しました</h2><p>保存が停止されています。別タブの更新または端末の保存容量を確認して再読み込みしてください。</p><button>再読み込み</button>';const reload=d.querySelector('button');if(reload)reload.onclick=()=>location.reload();d.addEventListener?.('cancel',e=>e.preventDefault());document.body.append(d);d.showModal()}
 const report220=reportStorageError;reportStorageError=function(e){report220(e);lock220()};
 show=function(name,html){show213(name,html);if(saveBlocked)lock220();window.abyssCloud?.render()};
 installMusic();boot145();

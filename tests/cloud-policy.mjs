@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {ownerMismatch,backupKeys,syncLabel} from '../cloud-policy.mjs';
+assert.equal(ownerMismatch({uid:'a'},{uid:'b'}),true);
+assert.equal(ownerMismatch({uid:'a'},{uid:'a'}),false);
+assert.equal(ownerMismatch({},{uid:'a'}),false);
+assert.equal(syncLabel('new','old'),'未同期・保存待ち');
+assert.equal(syncLabel('same','same'),'同期済み');
+const keys=Array.from({length:9},(_,i)=>'a-2026-12-0'+(i+1));
+assert.deepEqual(backupKeys([...keys,'b-2026-12-01'],'a-'),keys.slice(0,2).reverse());
+console.log('PASS cloud policy');
