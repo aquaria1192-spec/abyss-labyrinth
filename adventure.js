@@ -1018,4 +1018,32 @@ memberDetails192=function(p){const profile=trapProfiles229[p.job];return member2
 const detail229=detail;
 detail=function(id){detail229(id);const p=hero(id),profile=p&&trapProfiles229[p.job];if(profile){const n=document.createElement('section');n.className='panel';n.innerHTML='<h3>探索技能</h3><p>罠発見・罠解除：成功率上限 '+Math.round(profile.cap*100)+'%。レベル、素早さ、運、宝箱難易度により変動します。</p>';app.appendChild(n)}};
 
+/* Ver.2.30: independent alchemy spell school. */
+const alchemyRows230=[
+ ['alcAcid','アシッド',1,'enemy','damage',12,'無','腐食液で敵1体を攻撃'],
+ ['alcTonic','ヒールポーション',1,'ally','heal',12,'無','味方1人のHPを回復'],
+ ['alcAntidote','アンチドート',2,'ally','curePoison',0,'無','味方1人の毒を解除'],
+ ['alcBomb','フレイムボム',2,'enemyGroup','damage',18,'火','敵1グループに火属性攻撃'],
+ ['alcSmoke','スモーク',3,'enemyGroup','blind',0,'無','敵1グループの命中率を低下'],
+ ['alcIron','アイアンコート',3,'party','ac',2,'無','味方全員のACを2低下（5ターン）'],
+ ['alcFrost','フロストボム',4,'enemyGroup','damage',30,'氷','敵1グループに氷属性攻撃'],
+ ['alcRegen','リカバリーポーション',4,'ally','heal',35,'無','味方1人のHPを回復'],
+ ['alcThunder','サンダーボム',5,'enemyGroup','damage',42,'雷','敵1グループに雷属性攻撃'],
+ ['alcCatalyst','カタリスト',5,'party','attack',5,'無','味方全員の攻撃力を5増加（5ターン）'],
+ ['alcElixir','エリクサー',6,'party','heal',42,'無','味方全員のHPを回復'],
+ ['alcBarrier','エレメントバリア',6,'party','resist',.35,'無','味方全員の属性被害を35%軽減（5ターン）'],
+ ['alcNova','アルケミーノヴァ',7,'allEnemies','damage',68,'無','敵全体に無属性攻撃'],
+ ['alcPanacea','パナケア',7,'party','recovery',0,'無','味方全員の毒・麻痺・石化などを解除（蘇生なし）']
+];
+for(const [id,name,level,target,effect,power,element,description] of alchemyRows230){
+ spellDefinitions.push({id,name,school:'錬金系',level,target,effect,power,element,description,success:effect==='blind'?.75:1,scenes:['heal','curePoison','recovery'].includes(effect)?['battle','explore']:['battle'],duration:['ac','attack','resist'].includes(effect)?5:3,cost:1});
+}
+jobDescriptions['錬金術師'][0]='後衛・錬金魔法と調合';
+jobDescriptions['錬金術師'][1]='独自の錬金系魔法で爆薬・薬液・防御や攻撃の補助を行う。Lv.1から習得し、2レベルごとに新しい魔法レベルを解放。応急調合も使用可能。';
+const normalize230=normalizeHero;
+normalizeHero=function(p){normalize230(p);if(!p.alchemyMigrated230){
+ if(p.job==='錬金術師')for(let i=0;i<7;i++){const q=magicQuota(p.job,'錬金系',p.lv,i);if(!q)continue;const old=p.magicUses['錬金系'][i];p.magicUses['錬金系'][i]=Math.max(old,q);p.magicRemaining['錬金系'][i]=Math.min(p.magicUses['錬金系'][i],p.magicRemaining['錬金系'][i]+Math.max(0,q-old));for(const m of spellDefinitions.filter(m=>m.school==='錬金系'&&m.level===i+1))if(!p.spells.includes(m.id))p.spells.push(m.id)}
+ p.alchemyMigrated230=true;
+ }return p};
+
 installMusic();boot145();
