@@ -1,0 +1,1 @@
+for(let f=1;f<=10;f++){let seen=new Set();for(let i=0;i<100;i++){R.random=()=>i/100;let it=loot235(f,0);let d=itemDef(it);assert.ok(d);assert.ok(lootFloor197(d)<=f);assert.ok(!d.signature200);assert.equal(it.identified,!d.slot);seen.add(lootCategory235(d))}assert.equal(seen.size,4)}state.floor=1;R.random=()=>0;let chest=createChest(3);assert.ok(chest.items.length>=1);

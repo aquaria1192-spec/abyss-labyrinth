@@ -1081,4 +1081,26 @@ inventoryUI=function(message=''){camp231(message);const panel=app.querySelector(
 const shop231=shop;
 shop=function(id,mode='buy',message=''){shop231(id,mode,message);const p=hero($('shopHero')?.value);if(p?.job==='侍'&&mode==='equip'){for(const b of app.querySelectorAll('[data-shop^="equip:"]')){const it=p.inventory[+b.dataset.shop.split(':')[1]];if(dualSword223(p,it)){b.textContent='主武器に装備';}}}};
 
+/* Ver.2.35: category-first chest loot, with identified consumables. */
+function lootCategory235(d){return d.slot==='weapon'?'weapon':d.slot==='accessory'?'accessory':d.slot?'armor':'consumable'}
+const lootWeights235={weapon:30,armor:30,accessory:15,consumable:25};
+function loot235(f,q,category=null){
+ const eligible=shopItems.filter(d=>!d.signature200&&lootFloor197(d)<=f),categories=Object.keys(lootWeights235).filter(k=>eligible.some(d=>lootCategory235(d)===k));
+ const chosen=categories.includes(category)?category:pick197(categories,k=>lootWeights235[k]),pool=eligible.filter(d=>lootCategory235(d)===chosen);
+ const tiers=[1,2,3,4,5].filter(t=>pool.some(d=>(d.rarity||1)===t)),base=[65,24,8,2,1],tier=pick197(tiers,t=>base[t-1]*Math.pow(1.45,q*(t-1))*Math.pow(1.12,(f-1)*(t-1)));
+ const d=pick197(pool.filter(d=>(d.rarity||1)===tier),d=>Math.max(.08,Math.pow(.48,f-lootFloor197(d))))||itemDef('potion');
+ return {id:d.id,identified:!d.slot,cursed:false};
+}
+loot197=loot235;
+const createChest235=createChest;
+createChest=function(force,b=null){
+ const c=createChest235(force,b),f=Math.max(1,Math.min(10,b?.floor||state.floor||1)),q=quality197(b,f);
+ if(c.items.length>=2&&c.items.every(it=>lootCategory235(itemDef(it))==='weapon')){
+  const i=c.items.findIndex(it=>!itemDef(it)?.signature200);
+  const eligible=shopItems.filter(d=>!d.signature200&&lootFloor197(d)<=f&&lootCategory235(d)!=='weapon');
+  if(i>=0&&eligible.length){const categories=Object.keys(lootWeights235).filter(k=>k!=='weapon'&&eligible.some(d=>lootCategory235(d)===k));c.items[i]=loot235(f,q,pick197(categories,k=>lootWeights235[k]))}
+ }
+ return c;
+};
+
 installMusic();boot145();
