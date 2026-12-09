@@ -1046,4 +1046,38 @@ normalizeHero=function(p){normalize230(p);if(!p.alchemyMigrated230){
  p.alchemyMigrated230=true;
  }return p};
 
+/* Ver.2.31: unified two-slot equipment editor for Samurai. */
+function dualPlan231(p,mainIndex,offIndex){
+ if(!p||p.job!=='侍'||!state.roster.includes(p)||p.stranded||heroStatus(p)!=='正常'||state.battle)return {reason:'装備を変更できない状態です。'};
+ const pool=[p.equipment.weapon,p.equipment.offhand,...p.inventory],main=pool[mainIndex],off=offIndex===-1?null:pool[offIndex];
+ if(!Number.isInteger(mainIndex)||!dualSword223(p,main)||offIndex!==-1&&(!Number.isInteger(offIndex)||!dualSword223(p,off)||mainIndex===offIndex))return {reason:'別々の剣・刀を選んでください。'};
+ const locked=it=>it&&(it.cursed||itemDef(it)?.cursed);
+ if(locked(p.equipment.weapon)||locked(p.equipment.offhand)||off&&locked(p.equipment.shield))return {reason:'呪われた装備は外せません。'};
+ const equipment={...p.equipment,weapon:main};delete equipment.offhand;
+ if(off){equipment.offhand=off;delete equipment.shield}
+ const inventory=pool.filter((it,i)=>it&&i!==mainIndex&&i!==offIndex);
+ if(off&&p.equipment.shield)inventory.push(p.equipment.shield);
+ if(inventory.length+Object.values(equipment).filter(Boolean).length>ITEM_LIMIT)return {reason:'所持品の上限を超えています。'};
+ return {equipment,inventory,main,off};
+}
+function applyDual231(p,mainIndex,offIndex){if(saveBlocked)return '保存が停止されています。';const plan=dualPlan231(p,mainIndex,offIndex);if(plan.reason)return plan.reason;const oldEquipment=p.equipment,oldInventory=p.inventory;p.equipment=plan.equipment;p.inventory=plan.inventory;if(!save()){p.equipment=oldEquipment;p.inventory=oldInventory;return '保存できませんでした。'}return plan.off?'二刀流の装備が完了しました。':'主武器を装備しました。'}
+offhandPanel226=function(p,refresh){
+ const section=document.createElement('section');section.className='royal-quest dual-panel231';
+ const pool=[p.equipment.weapon,p.equipment.offhand,...p.inventory],choices=pool.map((it,i)=>({it,i})).filter(x=>dualSword223(p,x.it));
+ const label=x=>itemName(x.it)+'（威力 '+itemDef(x.it).power+'／'+(x.i===0?'現在の主武器':x.i===1?'現在の副武器':'所持品 '+(x.i-1))+'）';
+ const options=choices.map(x=>'<option value="'+x.i+'">'+esc(label(x))+'</option>').join('');
+ section.innerHTML='<h3>侍の二刀流・武器設定</h3><p class="dual-status231 '+(!dualWeapons223(p).reason?'dual-on231':'')+'">'+(!dualWeapons223(p).reason?'二刀流 発動中':'二刀流 未設定')+'</p><div class="dual-slots231"><div><small>現在の主武器</small><strong>'+esc(p.equipment.weapon?itemName(p.equipment.weapon):'未装備')+'</strong></div><div><small>現在の副武器</small><strong>'+esc(p.equipment.offhand?itemName(p.equipment.offhand):'未装備')+'</strong></div></div><p>① 主武器と副武器を選ぶ　② 装備を確定</p><label>主武器<select data-main231><option value="-1">選択してください</option>'+options+'</select></label><label>副武器<select data-off231><option value="-1">装備しない</option>'+options+'</select></label><p class="muted" data-preview231 role="status"></p><button type="button" class="primary" data-apply231>選んだ武器を装備する</button><p class="muted">剣・刀2本で通常攻撃2回、特殊技能3回。盾は二刀流確定時に所持品へ戻ります。</p>';
+ const main=section.querySelector('[data-main231]'),off=section.querySelector('[data-off231]'),btn=section.querySelector('[data-apply231]'),preview=section.querySelector('[data-preview231]');
+ main.value=String(choices.some(x=>x.i===0)?0:choices[0]?.i??-1);
+ off.value=String(choices.some(x=>x.i===1)?1:choices.find(x=>x.i!==+main.value)?.i??-1);
+ function update(){for(const o of off.options)o.disabled=o.value!=='-1'&&o.value===main.value;if(off.value===main.value&&main.value!=='-1')off.value='-1';const plan=dualPlan231(p,+main.value,+off.value);btn.disabled=!!plan.reason||saveBlocked;preview.textContent=plan.reason||(plan.off?'主武器：'+itemName(plan.main)+' ＋ 副武器：'+itemName(plan.off)+(p.equipment.shield?' ／ 盾を外します':''):'主武器のみ：'+itemName(plan.main));if(!choices.length)preview.textContent='鑑定済みの剣・刀を用意してください。';else if(choices.length===1&&!plan.reason)preview.textContent+=' ／ 二刀流にはもう1本必要です。';}
+ main.onchange=off.onchange=update;update();
+ btn.onclick=()=>{const a=+main.value,b=+off.value,plan=dualPlan231(p,a,b);if(plan.reason||saveBlocked)return;const run=()=>refresh(applyDual231(p,a,b));if(plan.off&&p.equipment.shield)ask('盾を外して所持品へ戻し、二刀流にしますか？',run);else run()};
+ return section;
+};
+const camp231=inventoryUI;
+inventoryUI=function(message=''){camp231(message);const panel=app.querySelector('.camp-inventory192');if(!panel)return;const groups=Array.from(panel.querySelectorAll('.inventory-person192'));const samurai=team().filter(p=>p.job==='侍'&&heroStatus(p)==='正常'&&!p.stranded);const editors=Array.from(panel.querySelectorAll('.dual-panel231'));samurai.forEach((p,i)=>{const group=groups[team().indexOf(p)];if(group&&editors[i])group.querySelector('summary')?.after(editors[i])})};
+const shop231=shop;
+shop=function(id,mode='buy',message=''){shop231(id,mode,message);const p=hero($('shopHero')?.value);if(p?.job==='侍'&&mode==='equip'){for(const b of app.querySelectorAll('[data-shop^="equip:"]')){const it=p.inventory[+b.dataset.shop.split(':')[1]];if(dualSword223(p,it)){b.textContent='主武器に装備';}}}};
+
 installMusic();boot145();
