@@ -898,9 +898,9 @@ const temple222=temple;
 temple=function(message=''){temple222(message);goldPanel222(app.querySelector('.panel'),temple)};
 
 /* Ver.2.23: Samurai's additional, non-inheritable dual wield skill. */
-const dualSkill223={id:'dualWield',name:'二刀流',job:'侍',inheritable:false,description:'前衛専用。盾を外し、剣・刀を装備して、もう1本を所持すると使用可能。主武器で2回、副武器で1回攻撃。副武器は使用可能な所持品のうち威力が最大のものを選ぶ。'};
+const dualSkill223={id:'dualWield',name:'二刀流',job:'侍',inheritable:false,description:'前衛専用。主武器と副武器に剣・刀を装備（盾との併用不可）。通常攻撃は両手で各1回、特殊技能の二刀流は主武器2回＋副武器1回。'};
 function dualSword223(p,it){const d=itemDef(it);return !!it&&it.identified!==false&&!it.cursed&&!d?.cursed&&d?.slot==='weapon'&&d.range!==3&&/剣|刀|刃/.test(d.name)&&canEquip(p,d)}
-function dualWeapons223(p){if(p.job!=='侍')return {reason:'侍専用技能です。'};if(p.equipment?.shield)return {reason:'盾を外してください。'};const main=p.equipment?.weapon;if(!dualSword223(p,main))return {reason:'鑑定済みの剣・刀を装備してください。'};const off=(p.inventory||[]).filter(it=>dualSword223(p,it)).sort((a,b)=>itemDef(b).power-itemDef(a).power)[0];if(!off)return {reason:'所持品にもう1本の鑑定済みの剣・刀が必要です。'};return {main,off}}
+function dualWeapons223(p){if(p.job!=='侍')return {reason:'侍専用技能です。'};if(p.equipment?.shield)return {reason:'盾を外してください。'};const main=p.equipment?.weapon;if(!dualSword223(p,main))return {reason:'鑑定済みの剣・刀を装備してください。'};const off=p.equipment?.offhand;if(!dualSword223(p,off))return {reason:'副武器に鑑定済みの剣・刀を装備してください。'};return {main,off}}
 const normalize223=normalizeHero;
 normalizeHero=function(p){normalize223(p);if(p.job==='侍'&&!p.skills.some(x=>x.id===dualSkill223.id))p.skills.push({...dualSkill223});return p};
 const skills223=skillAvailable;
@@ -919,5 +919,24 @@ const resume224=resumeAdventure;
 resumeAdventure=function(){const info=state.defeat224;if(info&&Array.isArray(info.ids)&&!state.party.length&&!state.battle&&state.rescues?.some(r=>r.floor===info.floor&&r.x===info.x&&r.y===info.y&&info.ids.every(id=>r.ids.includes(id))))return defeatScreen224(info);delete state.defeat224;return resume224()};
 const music224=musicSceneFor;
 musicSceneFor=function(name){return name==='defeat'?'defeat':music224(name)};
+
+/* Ver.2.26: true offhand equipment and normal dual-wield attacks. */
+slotNames.weapon='主武器';slotNames.offhand='副武器';
+function offhandReason226(p,it){if(p?.job!=='侍')return '侍専用です。';if(!dualSword223(p,it))return '鑑定済みで呪われていない剣・刀が必要です。';if(p.equipment?.shield)return '盾を先に外してください。';if(!dualSword223(p,p.equipment?.weapon))return '主武器に剣・刀を装備してください。';if(p.equipment?.offhand&&(p.equipment.offhand.cursed||itemDef(p.equipment.offhand)?.cursed))return '副武器が呪われています。';return ''}
+function equipOffhand226(p,index){if(saveBlocked||!p||!state.roster.includes(p)||p.stranded||heroStatus(p)!=='正常')return '装備できません。';const it=p.inventory[index],reason=offhandReason226(p,it);if(reason)return reason;const old=p.equipment.offhand;p.inventory.splice(index,1);if(old)p.inventory.push(old);p.equipment.offhand=it;if(!save()){if(old){p.inventory.pop();p.equipment.offhand=old}else delete p.equipment.offhand;p.inventory.splice(index,0,it);return '保存できませんでした。'}return itemName(it)+'を副武器に装備しました。'}
+function removeOffhand226(p){if(saveBlocked||!p||!state.roster.includes(p)||p.stranded||heroStatus(p)!=='正常')return '装備できません。';const it=p.equipment.offhand;if(!it)return '副武器がありません。';if(it.cursed||itemDef(it)?.cursed)return '呪いにより外せません。';delete p.equipment.offhand;p.inventory.push(it);if(!save()){p.inventory.pop();p.equipment.offhand=it;return '保存できませんでした。'}return '副武器を外しました。'}
+const shopAction226=shopAction;
+shopAction=function(s,p,op,index){if(p?.equipment?.offhand){if(op==='equip'){const d=itemDef(p.inventory[index]);if(d?.slot==='shield')return '副武器を先に外してください。';if(d?.slot==='weapon'&&!dualSword223(p,p.inventory[index]))return '副武器を先に外してください。'}if(op==='unequip'&&index==='weapon')return '副武器を先に外してください。'}return shopAction226(s,p,op,index)};
+const validate226=validateBackup;
+validateBackup=function(s){validate226(s);for(const p of s.roster){if(p.equipment?.offhand&&(p.job!=='侍'||p.equipment.shield||!dualSword223(p,p.equipment.weapon)||!dualSword223(p,p.equipment.offhand)))throw Error('二刀流装備が不正です')}return true};
+const attack226=attackHero;
+attackHero=function(p,c){const w=dualWeapons223(p);if(w.reason||!living().slice(0,3).includes(p))return attack226(p,c);const b=state.battle,first=b.groups.findIndex(g=>g.members.some(enemyAlive));if(first<0)return;const group=b.groups[Number(c.group)]?.members.some(enemyAlive)?Number(c.group):first;if(group!==first)return attack226(p,c);const original=p.equipment.weapon;try{for(const it of [w.main,w.off]){const target=b.groups[group].members.find(enemyAlive);if(!target)break;p.equipment.weapon=it;const damage=physical(p,target);target.hp=Math.max(0,target.hp-damage);logBattle(p.name+'（'+itemName(it)+'） → '+target.name+'：'+(damage?damage+'ダメージ':'攻撃を外した'))}}finally{p.equipment.weapon=original}};
+function offhandPanel226(p,refresh){const section=document.createElement('section');section.className='royal-quest';section.innerHTML='<h3>侍の二刀流装備</h3><p>主武器：'+esc(p.equipment.weapon?itemName(p.equipment.weapon):'未装備')+'</p><p>副武器：'+esc(p.equipment.offhand?itemName(p.equipment.offhand):'未装備')+'</p><p class="muted">'+esc(dualWeapons223(p).reason||'二刀流有効：通常攻撃2回／特殊技能3回')+'</p>'+p.inventory.map((it,i)=>dualSword223(p,it)?'<button type="button" data-offhand226="'+i+'" '+(offhandReason226(p,it)?'disabled':'')+'>'+esc(itemName(it))+'を副武器に装備</button>':'').join('')+(p.equipment.offhand?'<button type="button" data-removeoff226>副武器を外す</button>':'');for(const b of section.querySelectorAll('[data-offhand226]'))b.onclick=()=>refresh(equipOffhand226(p,+b.dataset.offhand226));const remove=section.querySelector('[data-removeoff226]');if(remove)remove.onclick=()=>refresh(removeOffhand226(p));return section}
+const shopUI226=shop;
+shop=function(id,mode='buy',message=''){shopUI226(id,mode,message);const select=$('shopHero'),p=select&&hero(select.value);if(mode==='equip'&&p?.job==='侍'){const panel=select.closest('.panel');if(panel)select.closest('label').after(offhandPanel226(p,msg=>shop(p.id,'equip',msg)))}};
+const tavernRoster226=tavernRoster222;
+tavernRoster222=function(message=''){tavernRoster226(message);for(const p of state.roster.filter(p=>p.job==='侍'&&!p.stranded&&heroStatus(p)==='正常')){const card=app.querySelector('[data-roster222="'+p.id+'"]');if(card)card.appendChild(offhandPanel226(p,tavernRoster222))}};
+const inventoryUI226=inventoryUI;
+inventoryUI=function(message=''){inventoryUI226(message);const panel=app.querySelector('.camp-inventory192');if(!panel)return;for(const p of team().filter(p=>p.job==='侍'&&heroStatus(p)==='正常'&&!p.stranded))panel.insertBefore(offhandPanel226(p,inventoryUI),$('inventoryBack'))};
 
 installMusic();boot145();
