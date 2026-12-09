@@ -939,4 +939,43 @@ tavernRoster222=function(message=''){tavernRoster226(message);for(const p of sta
 const inventoryUI226=inventoryUI;
 inventoryUI=function(message=''){inventoryUI226(message);const panel=app.querySelector('.camp-inventory192');if(!panel)return;for(const p of team().filter(p=>p.job==='侍'&&heroStatus(p)==='正常'&&!p.stranded))panel.insertBefore(offhandPanel226(p,inventoryUI),$('inventoryBack'))};
 
+/* Ver.2.27: remove equipment in camp and tavern without visiting a shop. */
+function unequipReason227(p,slot){
+ if(!p||!state.roster.includes(p)||p.stranded||heroStatus(p)!=='正常')return '装備を変更できない状態です。';
+ if(state.battle)return '戦闘中は装備を変更できません。';
+ const item=p.equipment?.[slot];
+ if(!item||!itemDef(item))return '装備がありません。';
+ if(item.cursed||itemDef(item).cursed)return '呪いにより外せません。';
+ if(slot==='weapon'&&p.equipment.offhand)return '副武器を先に外してください。';
+ return '';
+}
+function unequip227(p,slot){
+ if(saveBlocked)return '保存が停止されています。';
+ const reason=unequipReason227(p,slot);if(reason)return reason;
+ const it=p.equipment[slot];const count=itemCount(p);
+ if(count>ITEM_LIMIT)return '所持品の上限を確認してください。';
+ delete p.equipment[slot];p.inventory.push(it);
+ if(!save()){p.inventory.pop();p.equipment[slot]=it;return '保存できませんでした。'}
+ return (slotNames[slot]||slot)+'：'+itemName(it)+'を外しました。';
+}
+function equipmentPanel227(p,refresh){
+ const section=document.createElement('section');section.className='gear-panel227';
+ const items=Object.entries(p.equipment||{}).filter(([,it])=>it);
+ section.innerHTML='<h4>装備を外す</h4><p class="muted">外した装備は所持品へ戻ります（装備を含む '+itemCount(p)+' / '+ITEM_LIMIT+' 個）。</p>'+ (items.length?items.map(([slot,it])=>{const reason=unequipReason227(p,slot);return '<div class="gear-row227"><div><small>'+esc(slotNames[slot]||slot)+'</small><strong>'+esc(itemName(it))+'</strong>'+(reason?'<small>'+esc(reason)+'</small>':'')+'</div><button type="button" data-unequip227="'+esc(slot)+'" '+(reason||saveBlocked?'disabled':'')+'>外す</button></div>'}).join(''):'<p class="muted">装備なし</p>');
+ for(const b of section.querySelectorAll('[data-unequip227]'))b.onclick=()=>{const slot=b.dataset.unequip227;if(unequipReason227(p,slot)||saveBlocked)return;b.disabled=true;refresh(unequip227(p,slot))};
+ return section;
+}
+const camp227=inventoryUI;
+inventoryUI=function(message=''){
+ camp227(message);
+ const panel=app.querySelector('.camp-inventory192');if(!panel)return;
+ const groups=Array.from(panel.querySelectorAll('.inventory-person192'));
+ team().forEach((p,i)=>{const group=groups[i];if(group){group.appendChild(equipmentPanel227(p,inventoryUI));}});
+};
+const tavern227=tavernRoster222;
+tavernRoster222=function(message=''){
+ tavern227(message);
+ for(const p of state.roster){const card=app.querySelector('[data-roster222="'+p.id+'"]');if(card)card.appendChild(equipmentPanel227(p,tavernRoster222));}
+};
+
 installMusic();boot145();
