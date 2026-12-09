@@ -897,4 +897,18 @@ restUI=function(stable,message=''){rest222(stable,message);if(!stable)goldPanel2
 const temple222=temple;
 temple=function(message=''){temple222(message);goldPanel222(app.querySelector('.panel'),temple)};
 
+/* Ver.2.23: Samurai's additional, non-inheritable dual wield skill. */
+const dualSkill223={id:'dualWield',name:'二刀流',job:'侍',inheritable:false,description:'前衛専用。盾を外し、剣・刀を装備して、もう1本を所持すると使用可能。主武器で2回、副武器で1回攻撃。副武器は使用可能な所持品のうち威力が最大のものを選ぶ。'};
+function dualSword223(p,it){const d=itemDef(it);return !!it&&it.identified!==false&&!it.cursed&&!d?.cursed&&d?.slot==='weapon'&&d.range!==3&&/剣|刀|刃/.test(d.name)&&canEquip(p,d)}
+function dualWeapons223(p){if(p.job!=='侍')return {reason:'侍専用技能です。'};if(p.equipment?.shield)return {reason:'盾を外してください。'};const main=p.equipment?.weapon;if(!dualSword223(p,main))return {reason:'鑑定済みの剣・刀を装備してください。'};const off=(p.inventory||[]).filter(it=>dualSword223(p,it)).sort((a,b)=>itemDef(b).power-itemDef(a).power)[0];if(!off)return {reason:'所持品にもう1本の鑑定済みの剣・刀が必要です。'};return {main,off}}
+const normalize223=normalizeHero;
+normalizeHero=function(p){normalize223(p);if(p.job==='侍'&&!p.skills.some(x=>x.id===dualSkill223.id))p.skills.push({...dualSkill223});return p};
+const skills223=skillAvailable;
+skillAvailable=function(p){const list=skills223(p).filter(s=>s.id!==dualSkill223.id);if(p.job==='侍')list.splice(1,0,dualSkill223);return list};
+const skillUse223=useSkill;
+useSkill=function(p,c){if(c.skill!==dualSkill223.id)return skillUse223(p,c);if(!state.battle||!able(p))return false;const weapons=dualWeapons223(p);if(weapons.reason){eventLog(p.name+'：二刀流を使えません。'+weapons.reason);return false}if(!living().slice(0,3).includes(p)){eventLog(p.name+'：二刀流は前衛専用です。');return false}const b=state.battle,first=b.groups.findIndex(g=>g.members.some(enemyAlive));if(first<0)return false;const requested=Number(c.group),group=b.groups[requested]?.members.some(enemyAlive)?requested:first;if(group!==first){eventLog(p.name+'：二刀流は最前列の敵専用です。');return false}eventLog(p.name+'：二刀流（'+itemName(weapons.main)+' ＋ '+itemName(weapons.off)+'）');const main=p.equipment.weapon;try{for(const w of [weapons.main,weapons.main,weapons.off]){const target=b.groups[group].members.find(enemyAlive);if(!target)break;p.equipment.weapon=w;const damage=physical(p,target);target.hp=Math.max(0,target.hp-damage);logBattle(p.name+'（'+itemName(w)+'） → '+target.name+'：'+(damage?damage+'ダメージ':'攻撃を外した'))}}finally{p.equipment.weapon=main}return true};
+const battle223=battleUI;
+battleUI=function(){battle223();if(view!=='battle'||state.battle?.phase!=='commands')return;for(const p of team().filter(p=>able(p)&&p.job==='侍')){const select=$('skill-'+p.id),option=select?.querySelector('option[value="dualWield"]');if(!option)continue;const w=dualWeapons223(p),reason=w.reason||(!living().slice(0,3).includes(p)?'前衛専用':'');option.textContent=reason?'二刀流（'+reason+'）':'二刀流（'+itemName(w.main)+'＋'+itemName(w.off)+'）';option.disabled=!!reason;if(option.disabled&&select.value==='dualWield')select.value='iaido'}};
+jobDescriptions['侍'][1]+=' 固有技能：二刀流（剣・刀2本、盾なし、前衛専用）。';
+
 installMusic();boot145();
