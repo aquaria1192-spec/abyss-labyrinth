@@ -1,5 +1,5 @@
-// Abyss Labyrinth 2.13. Firebase is loaded only after configuration.
-import config from './firebase-config.js?v=2.13';
+// Abyss Labyrinth 2.14. Firebase is loaded only after configuration.
+import config from './firebase-config.js?v=2.14';
 const bridge=window.abyssCloudBridge;
 const META='abyss-cloud-meta-v213', REC='abyss-cloud-recovery-v213';
 let sdk,auth,db,user=null,busy=false,ready=false,conflict=null,timer,notice='端末内保存',last='',seen=null,session=0,queued=false;
