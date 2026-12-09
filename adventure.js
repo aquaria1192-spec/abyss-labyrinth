@@ -1142,4 +1142,22 @@ migrate=function(){migrate236();if(state.architectureRevision!==236){state.autoR
 const action236=mazeAction;
 mazeAction=function(d,act){if(['forward','backward','open'].includes(act)){const [dx,dy]=directions[d.dir],sign=act==='backward'?-1:1;if(walls236[state.floor||1]?.has(edgeKey184(d.x,d.y,d.x+dx*sign,d.y+dy*sign)))return '壁に阻まれている。'}return action236(d,act)};
 
+/* Ver.2.37: reset automapping once after the architectural rebuild. */
+function resetMapping237(s){
+ if(s.mappingRevision===237)return false;
+ const done=new Set(),current=s.explore;
+ for(const d of [current,...Object.values(s.floors||{})]){
+  if(!d||done.has(d))continue;done.add(d);
+  d.seen=[];d.opened=[];
+ }
+ // Keep the current position visible; discovered secret doors and unlocked doors
+ // are gameplay state, not map history. Retain them to avoid trapping a party.
+ if(current&&Number.isInteger(current.x)&&Number.isInteger(current.y))current.seen=[cellKey(current.x,current.y)];
+ s.autoRoute=null;s.mappingRevision=237;return true;
+}
+const migrate237=migrate;
+migrate=function(){migrate237();resetMapping237(state)};
+const boot237=boot145;
+boot145=function(){boot237();if(!saveBlocked&&state.mappingRevision===237){const raw=localStorage.getItem(sandboxMode?key+'-test':key);if(raw&&JSON.parse(raw).mappingRevision!==237)save()}};
+
 installMusic();boot145();
