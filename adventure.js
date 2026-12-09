@@ -138,8 +138,9 @@ function createChest(force){let f=state.floor||1,k=force??Math.min(3,dice(f+1));
 const CHEST_DROP_RATE185=.5;
 function canDropChest(b){return !!b&&b.phase==='result'&&(/^boss(?:[1-9]|10)$/.test(b.fixed||'')||b.groups?.some(g=>g.members.some(e=>e.boss))||chance(CHEST_DROP_RATE185))}
 function afterVictory(){let b=state.battle;if(!b||b.phase!=='result')return;state.battle=null;if(state.pendingChest){state.chest=state.pendingChest;delete state.pendingChest}else {if(b.fixed==='secretGuardian2')state.story.secretChest=true;if(canDropChest(b)){state.chest=createChest(b.fixed==='secretGuardian2'?2:undefined,b);if(b.fixed==='secretGuardian2')state.chest.items[0]={id:'fineSword',identified:false,cursed:false}}}save();if(state.chest)chestUI();else exploreUI()}
-function trapSkill(p){return limit(.30+p.lv*.018+(p.stats[4]+p.stats[5])*.009+(['盗賊','忍者'].includes(p.job)?.28:0)-(state.chest?.difficulty||0)*.007,.05,.95)}
-function investigateChest(p){let c=state.chest;if(!c||!able(p)||c.investigated||c.opened)return false;c.investigated=true;c.diagnosis=chance(trapSkill(p))?c.trap:dice(trapNames.length);c.message=p.name+'の調査：'+trapNames[c.diagnosis]+'（誤認の可能性があります）。';save();return true}
+const trapProfiles229={'盗賊':{bonus:.28,cap:.95},'忍者':{bonus:.20,cap:.85},'狩人':{bonus:.15,cap:.80},'吟遊詩人':{bonus:.10,cap:.75}};
+function trapSkill(p){const profile=trapProfiles229[p.job]||{bonus:0,cap:.65};return limit(.30+p.lv*.018+(p.stats[4]+p.stats[5])*.009+profile.bonus-(state.chest?.difficulty||0)*.007,.05,profile.cap)}
+function investigateChest(p){let c=state.chest;if(!c||!able(p)||c.investigated||c.opened)return false;c.investigated=true;c.diagnosis=chance(trapSkill(p))?c.trap:(c.trap+1+dice(trapNames.length-1))%trapNames.length;c.message=p.name+'の調査：'+trapNames[c.diagnosis]+'（誤認の可能性があります）。';save();return true}
 function disarmChest(p,guess){let c=state.chest;if(!c||!able(p)||c.disarmTried||c.opened)return false;c.disarmTried=true;if(+guess===c.trap&&chance(trapSkill(p))){c.disarmed=true;c.message='罠を解除した。';save();return true}c.message='解除に失敗した。';triggerTrap(p);save();return false}
 function triggerTrap(p){let c=state.chest;if(!c||c.triggered||c.disarmed||c.trap===0)return;c.triggered=true;let targets=[2,4,5,7].includes(c.trap)?living():[p];let f=state.floor||1;c.message+=' '+trapNames[c.trap]+'が作動！';for(let q of targets){if(c.trap===1||c.trap===2)setEffect(q,'poison',999);if(c.trap===3)hurt(q,5+f*3);if(c.trap===4)hurt(q,4+f*3);if(c.trap===5)setEffect(q,'paralysis',999);if(c.trap===6){q.status='石化';setEffect(q,'stone',999)}if(c.trap===7)setEffect(q,'silence',8)}if(c.trap===8){let d=dungeonState(),cells=d.seen.filter(k=>tile(...k.split(',').map(Number))!=='#');let dest=(cells[dice(cells.length)]||'1,1').split(',').map(Number);d.x=dest[0];d.y=dest[1]}if(partyDefeated()){wipeParty();return}if(c.trap===9){state.pendingChest=c;state.chest=null;startBattle([f===1?'goblin':enemies.find(e=>e.floor===f&&!e.boss)?.id||'skeleton']);return}}
 function openChest(p){let c=state.chest;if(!c||!able(p)||c.opened)return false;triggerTrap(p);if(state.chest!==c)return false;c.opened=true;if(!c.goldPaid){let members=living();members.forEach((q,i)=>q.gold+=Math.floor(c.gold/members.length)+(i<c.gold%members.length?1:0));c.goldPaid=true;c.message+=' '+c.gold+'Gを分配した。'}save();return true}
@@ -174,7 +175,7 @@ const jobSkills={
 '司教':{id:'ward',name:'魔除けの祈り',description:'味方全員の属性被害を3ターン30%軽減。探索メニューで鑑定。'},
 '侍':{id:'iaido',name:'居合斬り',description:'前衛から2回攻撃。魔術師系魔法をLv.4から習得。'},
 '君主':{id:'guard',name:'王者の守護',description:'味方全員のACを3ターン2低下。'},
-'忍者':{id:'assassinate',name:'急所突き',description:'最前列の敵を狙い20%で急所撃破（ボス無効）。回避・罠解除に補正。'},
+'忍者':{id:'assassinate',name:'急所突き',description:'最前列の敵を狙い20%で急所撃破（ボス無効）。回避に補正。罠発見・解除技能あり（盗賊より低い成功率）。'},
 '狩人':{id:'snipe',name:'狙撃',description:'弓で全敵グループを射程に収め2回攻撃。遭遇率を15%軽減。'},
 '格闘家':{id:'flurry',name:'連打',description:'前衛から2回攻撃。素手威力・通常攻撃回数はレベルで増加。'},
 '吟遊詩人':{id:'song',name:'勇気の歌',description:'味方全員の攻撃力を3ターン4増加。'},
@@ -350,9 +351,9 @@ battleResultUI=function(){reportVictoryUI();let button=$('battleContinue');if(bu
 
 
 /* Ver.1.48: compact desktop exploration and preferred trap specialist. */
-function preferredChestHero(members=team().filter(able),savedId=null){let candidates=members.filter(able);if(savedId!==null){let chosen=candidates.find(p=>p.id===+savedId);if(chosen)return chosen}let specialists=candidates.filter(p=>['盗賊','忍者'].includes(p.job));return (specialists.length?specialists:candidates).slice().sort((a,b)=>trapSkill(b)-trapSkill(a))[0]||null}
+function preferredChestHero(members=team().filter(able),savedId=null){let candidates=members.filter(able);if(savedId!==null){let chosen=candidates.find(p=>p.id===+savedId);if(chosen)return chosen}return candidates.slice().sort((a,b)=>trapSkill(b)-trapSkill(a)||(trapProfiles229[b.job]?.bonus||0)-(trapProfiles229[a.job]?.bonus||0))[0]||null}
 const compactChestUI=chestUI;
-chestUI=function(){compactChestUI();if(view!=='chest'||!state.chest)return;let select=$('chestHero');if(!select)return;let c=state.chest,p=preferredChestHero(team(),c.selectedHero??null);if(p)select.value=String(p.id);let hint=document.createElement('small');hint.className='chest-specialist-hint muted';function refreshHint(){let q=hero(select.value);hint.textContent=q?(['盗賊','忍者'].includes(q.job)?'罠解除の専門職':'一般職（罠解除の職業補正なし）'):'行動できる冒険者がいません。'}refreshHint();select.after(hint);select.onchange=()=>{c.selectedHero=+select.value;refreshHint();save()}};
+chestUI=function(){compactChestUI();if(view!=='chest'||!state.chest)return;let select=$('chestHero');if(!select)return;let c=state.chest,p=preferredChestHero(team(),c.selectedHero??null);if(p)select.value=String(p.id);let hint=document.createElement('small');hint.className='chest-specialist-hint muted';function refreshHint(){let q=hero(select.value);hint.textContent=q?((q.job==='盗賊'?'罠発見・解除の専門職':trapProfiles229[q.job]?'罠発見・解除技能あり':'一般職（職業補正なし）')+' ／ 発見成功率 '+Math.round(trapSkill(q)*100)+'% ／ 正しい罠を選択した場合の解除成功率 '+Math.round(trapSkill(q)*100)+'%'):'行動できる冒険者がいません。'}refreshHint();select.after(hint);select.onchange=()=>{c.selectedHero=+select.value;refreshHint();save()}};
 const compactShow=show;
 show=function(name,html){compactShow(name,html);document.body.classList.toggle('explore-layout',name==='explore')};
 const compactExploreUI=exploreUI;
@@ -1006,5 +1007,15 @@ town=function(){
   const panel=app.querySelector('.town');if(panel){const note=document.createElement('p');note.className='gold';note.setAttribute('role','status');note.textContent='街に帰還し、'+healed.map(x=>x.p.name+'（'+x.names.join('・')+'）').join('、')+'が回復しました。';panel.appendChild(note)}
  }
 };
+
+/* Ver.2.29: passive chest trap expertise is separate from battle skills. */
+for(const job of ['盗賊','忍者','狩人','吟遊詩人']){
+ const profile=trapProfiles229[job];
+ jobDescriptions[job][1]+=' 宝箱の罠発見・解除技能（成功率上限'+Math.round(profile.cap*100)+'%）。';
+}
+const member229=memberDetails192;
+memberDetails192=function(p){const profile=trapProfiles229[p.job];return member229(p)+(profile?'<p class="muted">探索技能：罠発見・罠解除（成功率上限 '+Math.round(profile.cap*100)+'%）</p>':'')};
+const detail229=detail;
+detail=function(id){detail229(id);const p=hero(id),profile=p&&trapProfiles229[p.job];if(profile){const n=document.createElement('section');n.className='panel';n.innerHTML='<h3>探索技能</h3><p>罠発見・罠解除：成功率上限 '+Math.round(profile.cap*100)+'%。レベル、素早さ、運、宝箱難易度により変動します。</p>';app.appendChild(n)}};
 
 installMusic();boot145();
