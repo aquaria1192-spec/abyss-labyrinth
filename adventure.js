@@ -1103,4 +1103,43 @@ createChest=function(force,b=null){
  return c;
 };
 
+/* Ver.2.36: architectural room boundaries and framed doors, keeping all saved tile coordinates. */
+const walls236={};
+function roomArchitecture236(m,oldEdges,rooms,one){
+ const key=edgeKey184,edges=oldEdges.filter(([x,y,a,b])=>m[y][x]==='S'||m[y][x]==='L'||one[key(x,y,a,b)]).map(e=>e.slice()),walls=new Set();
+ // Preserve the old one-way and hidden passage IDs; ordinary doors move from room centers to their perimeter.
+ const walk=(x,y)=>m[y]?.[x]!==undefined&&m[y][x]!=='#';
+ const normal=(x,y)=>walk(x,y)&&m[y][x]!=='S';
+ const all=[];for(let y=0;y<20;y++)for(let x=0;x<20;x++)if(normal(x,y))all.push([x,y]);
+ function connected(reverse=false){let seen=new Set(['1,1']),queue=[[1,1]];for(let i=0;i<queue.length;i++){const [x,y]=queue[i];for(const [dx,dy] of directions){const a=x+dx,b=y+dy,k=key(x,y,a,b),ow=one[k];if(!normal(a,b)||walls.has(k)||seen.has(cellKey(a,b))||ow&&ow.from!==cellKey(reverse?a:x,reverse?b:y))continue;seen.add(cellKey(a,b));queue.push([a,b])}}return all.every(([x,y])=>seen.has(cellKey(x,y)))}
+ const baseline=connected()&&connected(true);
+ for(const room of rooms){
+  const {x,y}=room,perimeter=[];
+  for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let a=x+dx,b=y+dy;if(!normal(a,b))continue;for(const [vx,vy] of directions){let c=a+vx,d=b+vy;if(Math.abs(c-x)<=1&&Math.abs(d-y)<=1||!normal(c,d))continue;const k=key(a,b,c,d);if(edges.some(e=>key(...e)===k)||walls.has(k))continue;perimeter.push([a,b,c,d])}}
+  // At least one entrance per room. Only seal redundant openings if all normal tiles remain reachable both ways.
+  if(!perimeter.length)continue;
+  const entrance=perimeter[0],ek=key(...entrance);edges.push(entrance);
+  for(const e of perimeter.slice(1)){const k=key(...e);if(k===ek||edges.some(q=>key(...q)===k))continue;walls.add(k);if(!baseline||!connected()||!connected(true))walls.delete(k)}
+ }
+ // A hidden connector must be hidden from every approach.
+ for(let y=0;y<20;y++)for(let x=0;x<20;x++)if(m[y][x]==='S')for(const [dx,dy] of directions){const a=x+dx,b=y+dy;if(walk(a,b)&&!edges.some(e=>key(...e)===key(x,y,a,b)))edges.push([x,y,a,b])}
+ return {edges,walls};
+}
+for(let f=1;f<=10;f++){const a=roomArchitecture236(maps[f],edges184[f],rooms180[f],oneWay184[f]);edges184[f]=a.edges;walls236[f]=a.walls}
+const edge236=edgeDoor;
+edgeDoor=function(x,y,a,b){const k=edgeKey184(x,y,a,b);if(walls236[state.floor||1]?.has(k))return {t:'#',x:a,y:b,k};const e=edge236(x,y,a,b);if(e&&e.t!=='S'&&e.t!=='L')e.t='D';return e};
+const adjacent236=adjacentMaze;
+adjacentMaze=function(d,offset){const [dx,dy]=directions[(d.dir+offset+4)%4];if(walls236[state.floor||1]?.has(edgeKey184(d.x,d.y,d.x+dx,d.y+dy)))return {label:'壁',kind:'wall'};return adjacent236(d,offset)};
+const map236=mazeMap;
+mazeMap=function(d){
+ const f=state.floor||1,seen=new Set(d.seen),out=['<svg class="maze-map" viewBox="0 0 200 200" role="img" aria-label="探索済みマップ"><rect width="200" height="200" fill="#11131b"/>'];
+ for(let y=0;y<20;y++)for(let x=0;x<20;x++){const k=cellKey(x,y),t=tile(x,y);if(!seen.has(k)||t==='#'||t==='S'&&!d.discovered.includes(k))continue;out.push('<rect x="'+x*10+'" y="'+y*10+'" width="10" height="10" fill="'+(t==='E'?'#bc9a60':t==='T'?'#8865ac':t==='K'?'#a0a773':'#736453')+'"/>');for(const [dx,dy] of directions){const a=x+dx,b=y+dy,e=edgeDoor(x,y,a,b);if(seen.has(cellKey(a,b))&&(a<x||b<y))continue;const wall=tile(a,b)==='#'||e?.t==='#'||e?.t==='S'&&!d.discovered.includes(e.k);if(!wall&&!e)continue;const cx=(x+.5+dx*.5)*10,cy=(y+.5+dy*.5)*10,len=wall?5:3.5;out.push('<path d="M'+(cx-Math.abs(dy)*len)+' '+(cy-Math.abs(dx)*len)+'L'+(cx+Math.abs(dy)*len)+' '+(cy+Math.abs(dx)*len)+'" stroke="'+(wall?'#171922':'#efb663')+'" stroke-width="'+(wall?1.4:2.6)+'"/>')}}
+ for(const r of rooms180[f]||[])if(seen.has(cellKey(r.x,r.y))&&state.defeated[r.id])out.push('<circle cx="'+(r.x*10+5)+'" cy="'+(r.y*10+5)+'" r="2.5" fill="#8caaa0"/>');
+ const [dx,dy]=directions[d.dir],cx=d.x*10+5,cy=d.y*10+5;out.push('<circle cx="'+cx+'" cy="'+cy+'" r="3.5" fill="#f8d28b"/><path d="M'+cx+' '+cy+'l'+dx*6+' '+dy*6+'" stroke="#fff" stroke-width="2"/></svg>');return out.join('');
+};
+const migrate236=migrate;
+migrate=function(){migrate236();if(state.architectureRevision!==236){state.autoRoute=null;state.architectureRevision=236}};
+const action236=mazeAction;
+mazeAction=function(d,act){if(['forward','backward','open'].includes(act)){const [dx,dy]=directions[d.dir],sign=act==='backward'?-1:1;if(walls236[state.floor||1]?.has(edgeKey184(d.x,d.y,d.x+dx*sign,d.y+dy*sign)))return '壁に阻まれている。'}return action236(d,act)};
+
 installMusic();boot145();
