@@ -978,4 +978,33 @@ tavernRoster222=function(message=''){
  for(const p of state.roster){const card=app.querySelector('[data-roster222="'+p.id+'"]');if(card)card.appendChild(equipmentPanel227(p,tavernRoster222));}
 };
 
+/* Ver.2.28: poison and silence wear off safely in town. */
+function clearTownAilments228(s){
+ if(s.battle||s.chest||s.explore?.active)return [];
+ const healed=[];
+ for(const p of s.roster){
+  if(p.stranded||p.hp<=0||['死亡','灰化','ロスト'].includes(p.status)||!p.effects)continue;
+  const names=[];
+  for(const [key,label] of [['poison','毒'],['silence','沈黙']]){
+   if(Object.prototype.hasOwnProperty.call(p.effects,key)){delete p.effects[key];names.push(label)}
+  }
+  if(names.length)healed.push({p,names});
+ }
+ return healed;
+}
+function cureTownAndSave228(){
+ if(saveBlocked||(!sandboxMode&&!guard213()))return [];
+ const previous=state.roster.map(p=>[p,{...p.effects}]);
+ const healed=clearTownAilments228(state);
+ if(healed.length&&!save()){for(const [p,effects] of previous)if(healed.some(x=>x.p===p))p.effects=effects;return []}
+ return healed;
+}
+const town228=town;
+town=function(){
+ const healed=cureTownAndSave228();town228();
+ if(healed.length&&view==='town'){
+  const panel=app.querySelector('.town');if(panel){const note=document.createElement('p');note.className='gold';note.setAttribute('role','status');note.textContent='街に帰還し、'+healed.map(x=>x.p.name+'（'+x.names.join('・')+'）').join('、')+'が回復しました。';panel.appendChild(note)}
+ }
+};
+
 installMusic();boot145();
