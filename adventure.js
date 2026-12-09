@@ -848,8 +848,8 @@ const chest200=createChest;
 createChest=function(force,b=null){let c=chest200(force,b),f=b?.floor||state.floor||1,ids=new Set(b?.groups?.flatMap(g=>g.members.map(e=>e.id))||[]),pool=shopItems.filter(d=>d.signature200&&d.floor<=f&&ids.has(d.signature200));if(pool.length&&chance(.18)){let d=pool[dice(pool.length)];c.items[c.items.length-1]={id:d.id,identified:false,cursed:false}}return c};
 
 
-/* Ver.2.03 — dedicated monster portraits, with the previous atlas as fallback. */
-const portrait201=new Set(["giantSpider","gnome","rogue","ghoul","mummy","ghost","abyssDragon","cryptSpider","darkMage","deathKnight","gargoyle","hellhound","livingArmor","slime","viper","giantBeetle","revenant","boneArcher","minotaur","harpy","medusa","troll","basilisk"]);
+/* Ver.2.06 — dedicated monster portraits, with the previous atlas as fallback. */
+const portrait201=new Set(["giantSpider","gnome","rogue","ghoul","mummy","ghost","abyssDragon","cryptSpider","darkMage","deathKnight","gargoyle","hellhound","livingArmor","slime","viper","giantBeetle","revenant","boneArcher","minotaur","harpy","medusa","troll","basilisk","caveWorm","crystalBat","rockElemental","vampire","lich","boneDragon","banshee","fireGiant","salamanderEnemy","magmaSlime"]);
 const sprite201=sprite;
 sprite=function(e){if(!portrait201.has(e.id))return sprite201(e);return sprite201(e).replace('</span></div>','</span><img class="monster-portrait201" src="./monsters/'+e.id+'.webp" alt="'+esc(e.name)+'" width="640" height="640" decoding="async" onerror="this.hidden=true"></div>')};
 
