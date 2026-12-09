@@ -911,4 +911,13 @@ const battle223=battleUI;
 battleUI=function(){battle223();if(view!=='battle'||state.battle?.phase!=='commands')return;for(const p of team().filter(p=>able(p)&&p.job==='侍')){const select=$('skill-'+p.id),option=select?.querySelector('option[value="dualWield"]');if(!option)continue;const w=dualWeapons223(p),reason=w.reason||(!living().slice(0,3).includes(p)?'前衛専用':'');option.textContent=reason?'二刀流（'+reason+'）':'二刀流（'+itemName(w.main)+'＋'+itemName(w.off)+'）';option.disabled=!!reason;if(option.disabled&&select.value==='dualWield')select.value='iaido'}};
 jobDescriptions['侍'][1]+=' 固有技能：二刀流（剣・刀2本、盾なし、前衛専用）。';
 
+/* Ver.2.24: dedicated defeat screen, existing rescue rules retained. */
+function defeatScreen224(info){const people=info.ids.map(id=>hero(id)).filter(Boolean);show('defeat','<section class="panel defeat224"><div class="defeat-art224"><img src="./wipe.webp" alt="" onerror="this.hidden=true"><div class="defeat-heading224"><h2>全 滅</h2><p>冒険者たちは力尽きた……</p></div></div><h3>地下'+info.floor+'階でパーティーが倒れました</h3><p>救出地点：座標 '+info.x+', '+info.y+'</p><div class="defeat-roster224">'+people.map(p=>'<p><strong>'+esc(p.name)+'</strong> ｜ '+esc(p.job)+' Lv.'+p.lv+' ｜ '+condition(p)+'</p>').join('')+'</div><p>倒れた冒険者は迷宮に残っています。街で新しいパーティーを編成し、同じ地点へ救出に向かってください。</p><button id="defeatTown224" class="primary">街へ戻る・救出の準備</button></section>');$('defeatTown224').onclick=()=>{delete state.defeat224;if(save())town()};}
+const wipe224=wipeParty;
+wipeParty=function(){const d=dungeonState(),ids=team().map(p=>p.id);if(!ids.length)return false;const info={floor:state.floor||1,x:d.x,y:d.y,ids};state.defeat224=info;wipe224();if(!saveBlocked)defeatScreen224(info)};
+const resume224=resumeAdventure;
+resumeAdventure=function(){const info=state.defeat224;if(info&&Array.isArray(info.ids)&&!state.party.length&&!state.battle&&state.rescues?.some(r=>r.floor===info.floor&&r.x===info.x&&r.y===info.y&&info.ids.every(id=>r.ids.includes(id))))return defeatScreen224(info);delete state.defeat224;return resume224()};
+const music224=musicSceneFor;
+musicSceneFor=function(name){return name==='defeat'?'defeat':music224(name)};
+
 installMusic();boot145();
