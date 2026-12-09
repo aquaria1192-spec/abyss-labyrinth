@@ -865,14 +865,18 @@ const inventory205=inventoryUI;
 inventoryUI=function(message=''){inventory205(message);let panel=app.querySelector('.camp-inventory192');if(!panel)return;let target=$('inventoryTarget');if(target){let label=target.closest('label');if(label){for(let node of Array.from(label.childNodes)){if(node.nodeType===3)node.textContent='道具を使用する相手（受け渡しとは別）';}label.hidden=!panel.querySelector('[data-use]')}}let status=panel.querySelector('[role="status"]');if(status&&message){status.classList.add('handoff-result205')}let hint=document.createElement('p');hint.className='handoff-hint205';hint.textContent='渡したい道具の「渡す」を押し、受け取る仲間を選んで確定してください。装備中の道具は先に外してください。';let first=panel.querySelector('.inventory-person192');if(first)first.before(hint);for(let group of panel.querySelectorAll('.inventory-person192')){if(!group.querySelector('[data-give]')){let empty=document.createElement('p');empty.className='muted';empty.textContent='渡せる未装備の道具はありません。';group.querySelector('summary')?.after(empty)}}for(let button of panel.querySelectorAll('[data-give]')){let [id,index]=button.dataset.give.split(':').map(Number),from=hero(id),it=from?.inventory[index];button.textContent='渡す →';button.setAttribute('aria-label',itemName(it)+'を渡す');if(it?.cursed){button.title='呪われた道具は渡せません';continue}button.onclick=()=>{let entry=button.closest('.entry');if(entry)openHandoff205(from,index,entry)}}};
 /* Ver.2.13: cloud sync is optional; local storage remains authoritative until explicit migration. */
 window.abyssCloudBridge={
- normal:()=>!sandboxMode&&!saveBlocked,
+ normal:()=>!sandboxMode&&!saveBlocked&&guard213(),
  read:()=>localStorage.getItem(key),
  validate:raw=>{let v=JSON.parse(raw);validateBackup(v);if(v.saveMode==='test'||v.roster.some(p=>p.demo))throw Error('検証データは同期できません');return v},
- apply:raw=>{if(sandboxMode||saveBlocked)throw Error('通常モードで実行してください');let v=window.abyssCloudBridge.validate(raw),before=state,old=localStorage.getItem(key);if(old!==null)localStorage.setItem(key+'-cloud-recovery',old);try{state=v;migrate();state.saveMode='normal';if(!save213Local())throw Error('端末への保存に失敗しました');resumeAdventure()}catch(e){state=before;if(old===null)localStorage.removeItem(key);else localStorage.setItem(key,old);throw e}},
+ apply:raw=>{if(sandboxMode||saveBlocked)throw Error('通常モードで実行してください');let v=window.abyssCloudBridge.validate(raw),before=state,old=localStorage.getItem(key);if(old!==null)localStorage.setItem(key+'-cloud-recovery',old);try{state=v;migrate();state.saveMode='normal';if(!save213Local())throw Error('端末への保存に失敗しました');localSeen213=localStorage.getItem(key);resumeAdventure()}catch(e){state=before;if(old===null)localStorage.removeItem(key);else localStorage.setItem(key,old);localSeen213=old;throw e}},
  recovery:()=>localStorage.getItem(key+'-cloud-recovery')
 };
 const save213Local=save;
-save=function(){let ok=save213Local();if(ok&&!sandboxMode)window.abyssCloud?.changed();return ok};
+let localSeen213;
+try{localSeen213=localStorage.getItem(key)}catch(e){}
+function guard213(){try{if(localStorage.getItem(key)!==localSeen213){reportStorageError(Error('別タブで通常セーブが更新されました。この画面を再読み込みしてください。'));return false}return true}catch(e){reportStorageError(e);return false}}
+save=function(){if(!sandboxMode&&!guard213())return false;let ok=save213Local();if(ok&&!sandboxMode){localSeen213=localStorage.getItem(key);window.abyssCloud?.changed()}return ok};
+window.addEventListener('storage',e=>{if(e.key===key&&!sandboxMode)guard213()});
 const show213=show;
 show=function(name,html){show213(name,html);window.abyssCloud?.render()};
 installMusic();boot145();

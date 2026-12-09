@@ -15,7 +15,7 @@ function timeText(d){return d?.updatedAt?.toDate?.().toLocaleString('ja-JP')||'�
 function localRaw(){return bridge.read()}
 function backup(raw){if(raw!==null)localStorage.setItem(REC,raw)}
 function download(raw,name){if(!raw)return;const url=URL.createObjectURL(new Blob([raw],{type:'application/json'}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-async function run(fn){if(busy||!bridge.normal())return;busy=true;render();try{await fn()}catch(e){status('同期できません：'+(e.code||e.message||'通信エラー')+'。端末データは保持されています。')}finally{busy=false;render();if(queued){queued=false;schedule()}}}
+async function run(fn){if(busy||!bridge.normal())return;busy=true;render();try{await fn()}catch(e){status('同期できません：'+(e.code||e.message||'通信エラー')+'。端末データは保持されています。')}finally{busy=false;render();if(queued){queued=false;if(user&&!ready&&!conflict&&bridge.normal())setTimeout(()=>run(inspect),250);else schedule()}}}
 async function inspect(){
  if(!user||!bridge.normal())return;const u=user,n=session,raw=localRaw(),m=meta(),remote=parseRemote(await sdk.getDocFromServer(ref(u)));
  if(!validSession(u,n))return;const current=localRaw();if(current!==raw){queued=true;return}
@@ -28,7 +28,7 @@ async function inspect(){
  if(m.uid===u.uid&&m.hash===hash&&m.rev<remote.revision){await applyRemote(remote,u,n,raw);return}
  conflict={remote,raw};status('端末とクラウドのデータが異なります。使用するデータを選んでください。')
 }
-async function applyRemote(remote,u,n,expected){if(!remote||!validSession(u,n)||localRaw()!==expected)throw Error('端末データが変化しました。再確認してください');const hash=await fingerprint(remote.payload);if(!validSession(u,n)||localRaw()!==expected)throw Error('端末データが変化しました');backup(expected);bridge.apply(remote.payload);const applied=localRaw();setMeta({uid:u.uid,rev:remote.revision,hash:await fingerprint(applied)});seen=remote;last=timeText(remote);ready=true;conflict=null;status('クラウドから読み込み済み')}
+async function applyRemote(remote,u,n,expected){if(!remote||!validSession(u,n)||localRaw()!==expected)throw Error('端末データが変化しました。再確認してください');const hash=await fingerprint(remote.payload);if(!validSession(u,n)||localRaw()!==expected)throw Error('端末データが変化しました');backup(expected);bridge.apply(remote.payload);const applied=localRaw();setMeta({uid:u.uid,rev:remote.revision,hash:await fingerprint(applied)});seen=remote;last=timeText(remote);ready=true;conflict=null;status('クラウドから読み込み済み');if(localRaw()!==applied)queued=true}
 async function push(explicit=false,expected){
  if(!user||!bridge.normal())return;const u=user,n=session,raw=localRaw(),m=meta();if(!raw)return;bridge.validate(raw);
  if(new TextEncoder().encode(raw).length>900000)throw Error('セーブ容量が上限に近づいています。JSONバックアップを保存してください');
