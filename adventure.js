@@ -1477,4 +1477,41 @@ tavernRoster222=function(message='',selected=null){
  for(const btn of app.querySelectorAll('[data-give246]'))btn.onclick=()=>{const i=Number(btn.dataset.give246),it=p.inventory[i];if(!it)return;app.querySelector('#givePanel246')?.remove();const box=document.createElement('div');box.id='givePanel246';box.className='royal-quest';box.innerHTML='<label>受け取る冒険者<select><option value="">選択してください</option>'+state.roster.filter(q=>q!==p).map(q=>'<option value="'+q.id+'" '+(townTransferReason222(p,it,q)?'disabled':'')+'>'+esc(q.name)+'（'+itemCount(q)+'/'+ITEM_LIMIT+'）</option>').join('')+'</select></label><button data-confirm246 disabled>渡す</button><button data-cancel246>キャンセル</button>';btn.closest('.entry').after(box);const select=box.querySelector('select'),ok=box.querySelector('[data-confirm246]');select.onchange=()=>ok.disabled=!!townTransferReason222(p,it,hero(select.value));box.querySelector('[data-cancel246]').onclick=()=>box.remove();ok.onclick=()=>{const q=hero(select.value);if(p.inventory[i]!==it||townTransferReason222(p,it,q))return;refresh(townTransfer222(p,i,q)?q.name+'に渡しました。':'受け渡しできませんでした。')}};
 };
 
+
+/* Ver.2.47: rendered orchestral soundtrack with graceful synth fallback. */
+const fileMusic247=new Set(['town','castle','training','tavern','inn','temple','shop','entrance','dungeon1','dungeon2','dungeon3','dungeon4','dungeon5','dungeon6','dungeon7','dungeon8','dungeon9','dungeon10','battle','battle2','boss','finalboss','victory','chest','loot','puzzle','defeat']);
+let audio247=null,track247='',fade247=new Map(),failed247=new Set(),battleRef247=null,battleTrack247='battle';
+const synthStart247=musicStart,synthStop247=musicStop,scene247=musicSceneFor;
+function release247(a,immediate=false){
+ if(!a)return;clearInterval(fade247.get(a));fade247.delete(a);
+ const stop=()=>{a.pause();a.removeAttribute('src');a.load()};
+ if(immediate||a.paused){stop();return}
+ const start=a.volume,begin=performance.now();
+ fade247.set(a,setInterval(()=>{let f=Math.min(1,(performance.now()-begin)/450);a.volume=start*(1-f);if(f>=1){clearInterval(fade247.get(a));fade247.delete(a);stop()}},30));
+}
+function fadeIn247(a){clearInterval(fade247.get(a));const start=a.volume,begin=performance.now();fade247.set(a,setInterval(()=>{if(a!==audio247){clearInterval(fade247.get(a));fade247.delete(a);return}let f=Math.min(1,(performance.now()-begin)/650);a.volume=start+(musicPrefs.volume/100*.75-start)*f;if(f>=1){clearInterval(fade247.get(a));fade247.delete(a)}},30))}
+function selectedMusic247(){
+ if(musicScene==='boss'&&state.battle?.fixed==='boss10')return 'finalboss';
+ if(musicScene==='battle'){if(state.battle!==battleRef247){battleRef247=state.battle;battleTrack247=Math.random()<.5?'battle':'battle2'}return battleTrack247}
+ return musicScene;
+}
+musicSceneFor=function(name){if(name==='tavernRoster')return 'tavern';return scene247(name)};
+musicStop=function(immediate=false){synthStop247(immediate);let a=audio247;audio247=null;track247='';release247(a,immediate||document.hidden||!musicPrefs.enabled);if(immediate||document.hidden||!musicPrefs.enabled)for(const old of [...fade247.keys()])release247(old,true)};
+musicStart=function(){
+ if(!musicPrefs.enabled||!musicScene||document.hidden)return;
+ const track=selectedMusic247();
+ if(audio247&&track247===track)return;
+ if(!fileMusic247.has(track)||failed247.has(track)){synthStart247();return}
+ if(!musicContext||musicContext.state!=='running')return;
+ const old=audio247,a=new Audio();audio247=a;track247=track;
+ a.preload='auto';a.loop=true;a.volume=0;
+ const fail=()=>{if(audio247!==a)return;failed247.add(track);audio247=null;track247='';release247(a,true);synthStart247();if($('musicTrack'))$('musicTrack').textContent=(musicTracks[musicScene]?.name||'音楽')+'（予備音源）'};
+ a.addEventListener('error',fail,{once:true});a.src='./bgm/'+track+'.mp3?v=247';
+ a.play().then(()=>{if(audio247!==a)return;synthStop247();release247(old);fadeIn247(a);if($('musicTrack'))$('musicTrack').textContent=(musicTracks[musicScene]?.name||'音楽')+'（オーケストラ）'}).catch(fail);
+};
+const controls247=musicUpdateControls;
+musicUpdateControls=function(){controls247();if(audio247&&!audio247.paused&&$('musicTrack'))$('musicTrack').textContent=(musicTracks[musicScene]?.name||'音楽')+'（オーケストラ）'};
+const install247=installMusic;
+installMusic=function(){install247();const volume=$('musicVolume');if(volume)volume.addEventListener('input',()=>{if(audio247&&!fade247.has(audio247))audio247.volume=musicPrefs.volume/100*.75});};
+
 installMusic();boot145();
