@@ -900,8 +900,8 @@ const temple222=temple;
 temple=function(message=''){temple222(message);goldPanel222(app.querySelector('.panel'),temple)};
 
 /* Ver.2.23: Samurai's additional, non-inheritable dual wield skill. */
-const dualSkill223={id:'dualWield',name:'二刀流',job:'侍',inheritable:false,description:'前衛専用。主武器と副武器に剣・刀を装備（盾との併用不可）。通常攻撃は両手で各1回、特殊技能の二刀流は主武器2回＋副武器1回。'};
-function dualSword223(p,it){const d=itemDef(it);return !!it&&it.identified!==false&&!it.cursed&&!d?.cursed&&d?.slot==='weapon'&&d.range!==3&&/剣|刀|刃/.test(d.name)&&canEquip(p,d)}
+const dualSkill223={id:'dualWield',name:'二刀流',job:'侍',inheritable:false,description:'前衛専用。主武器と副武器に片手持ちの剣・刀を装備（盾との併用不可）。通常攻撃は両手で各1回、特殊技能の二刀流は主武器2回＋副武器1回。'};
+function dualSword223(p,it){const d=itemDef(it);return !!it&&it.identified!==false&&!it.cursed&&!d?.cursed&&d?.slot==='weapon'&&d.hands===1&&d.range!==3&&/剣|刀|刃/.test(d.name)&&canEquip(p,d)}
 function dualWeapons223(p){if(p.job!=='侍')return {reason:'侍専用技能です。'};if(p.equipment?.shield)return {reason:'盾を外してください。'};const main=p.equipment?.weapon;if(!dualSword223(p,main))return {reason:'鑑定済みの剣・刀を装備してください。'};const off=p.equipment?.offhand;if(!dualSword223(p,off))return {reason:'副武器に鑑定済みの剣・刀を装備してください。'};return {main,off}}
 const normalize223=normalizeHero;
 normalizeHero=function(p){normalize223(p);if(p.job==='侍'&&!p.skills.some(x=>x.id===dualSkill223.id))p.skills.push({...dualSkill223});return p};
@@ -1067,7 +1067,7 @@ offhandPanel226=function(p,refresh){
  const pool=[p.equipment.weapon,p.equipment.offhand,...p.inventory],choices=pool.map((it,i)=>({it,i})).filter(x=>dualSword223(p,x.it));
  const label=x=>itemName(x.it)+'（威力 '+itemDef(x.it).power+'／'+(x.i===0?'現在の主武器':x.i===1?'現在の副武器':'所持品 '+(x.i-1))+'）';
  const options=choices.map(x=>'<option value="'+x.i+'">'+esc(label(x))+'</option>').join('');
- section.innerHTML='<h3>侍の二刀流・武器設定</h3><p class="dual-status231 '+(!dualWeapons223(p).reason?'dual-on231':'')+'">'+(!dualWeapons223(p).reason?'二刀流 発動中':'二刀流 未設定')+'</p><div class="dual-slots231"><div><small>現在の主武器</small><strong>'+esc(p.equipment.weapon?itemName(p.equipment.weapon):'未装備')+'</strong></div><div><small>現在の副武器</small><strong>'+esc(p.equipment.offhand?itemName(p.equipment.offhand):'未装備')+'</strong></div></div><p>① 主武器と副武器を選ぶ　② 装備を確定</p><label>主武器<select data-main231><option value="-1">選択してください</option>'+options+'</select></label><label>副武器<select data-off231><option value="-1">装備しない</option>'+options+'</select></label><p class="muted" data-preview231 role="status"></p><button type="button" class="primary" data-apply231>選んだ武器を装備する</button><p class="muted">剣・刀2本で通常攻撃2回、特殊技能3回。盾は二刀流確定時に所持品へ戻ります。</p>';
+ section.innerHTML='<h3>侍の二刀流・武器設定</h3><p class="dual-status231 '+(!dualWeapons223(p).reason?'dual-on231':'')+'">'+(!dualWeapons223(p).reason?'二刀流 発動中':'二刀流 未設定')+'</p><div class="dual-slots231"><div><small>現在の主武器</small><strong>'+esc(p.equipment.weapon?itemName(p.equipment.weapon):'未装備')+'</strong></div><div><small>現在の副武器</small><strong>'+esc(p.equipment.offhand?itemName(p.equipment.offhand):'未装備')+'</strong></div></div><p>① 主武器と副武器を選ぶ　② 装備を確定</p><label>主武器<select data-main231><option value="-1">選択してください</option>'+options+'</select></label><label>副武器<select data-off231><option value="-1">装備しない</option>'+options+'</select></label><p class="muted" data-preview231 role="status"></p><button type="button" class="primary" data-apply231>選んだ武器を装備する</button><p class="muted">片手持ちの剣・刀2本で通常攻撃2回、特殊技能3回。盾は二刀流確定時に所持品へ戻ります。</p>';
  const main=section.querySelector('[data-main231]'),off=section.querySelector('[data-off231]'),btn=section.querySelector('[data-apply231]'),preview=section.querySelector('[data-preview231]');
  main.value=String(choices.some(x=>x.i===0)?0:choices[0]?.i??-1);
  off.value=String(choices.some(x=>x.i===1)?1:choices.find(x=>x.i!==+main.value)?.i??-1);
@@ -1255,5 +1255,38 @@ const tick241=tickEffects;
 tickEffects=function(){tick241();if(!state.battle)return;for(const p of team()){if(!p.effects?.hidden240)continue;if(!able(p)||chance(stealthDetection241)){delete p.effects.hidden240;eventLog(p.name+(able(p)?'は敵に見つかり、隠密状態が解除された。':'は行動不能になり、隠密状態が解除された。'))}}};
 const battle241=battleUI;
 battleUI=function(){battle241();if(view!=='battle'||state.battle?.phase!=='commands'||pending191(state.battle))return;for(const p of team().filter(able)){if(!(p.job in stealthRates241))continue;const select=$('skill-'+p.id);if(!select)continue;const hidden=!!p.effects?.hidden240,hide=select.querySelector('option[value="hide241"]'),ambush=select.querySelector('option[value="ambush"]');if(hide){hide.textContent=hidden?'隠れる（隠密中）':'隠れる（成功率 '+Math.round(stealthRates241[p.job]*100)+'%）';hide.disabled=hidden}if(ambush){ambush.textContent=hidden?'不意打ち（射程無視・1.5倍）':'不意打ち（隠密が必要）';ambush.disabled=!hidden}if(select.selectedOptions[0]?.disabled){const first=Array.from(select.options).find(o=>!o.disabled);if(first)select.value=first.value}}};
+
+
+/* Ver.2.42: one-handed and two-handed weapon classification. */
+function weaponHands242(d){if(d?.slot!=='weapon')return 0;return /弓|杖|戦斧|大剣|大刀|槍|拳具/.test(d.name)||d.range===3?2:1}
+for(const d of shopItems)if(d.slot==='weapon')d.hands=weaponHands242(d);
+function weaponGrip242(d){return d?.slot==='weapon'?(d.hands===2?'両手持ち':'片手持ち'):''}
+const name242=itemName;
+itemName=function(it){const n=name242(it),d=itemDef(it);return it?.identified!==false&&d?.slot==='weapon'?n+'（'+weaponGrip242(d)+'）':n};
+function gripConflict242(p,d){
+ if(!p||!d)return '';
+ const eq=p.equipment||{};
+ if(d.slot==='weapon'&&d.hands===2){if(eq.offhand)return '両手武器を装備するには副武器を先に外してください。';if(eq.shield)return '両手武器を装備するには盾を先に外してください。'}
+ if(d.slot==='shield'&&itemDef(eq.weapon)?.hands===2)return '両手武器を先に外してください。';
+ return '';
+}
+const shopAction242=shopAction;
+shopAction=function(s,p,op,index){if(op==='equip'&&p){const reason=gripConflict242(p,itemDef(p.inventory?.[index]));if(reason)return reason}return shopAction242(s,p,op,index)};
+function repairGrip242(p){
+ const eq=p.equipment;if(!eq||itemDef(eq.weapon)?.hands!==2||!eq.shield&&!eq.offhand)return false;
+ const locked=it=>it&&(it.cursed||itemDef(it)?.cursed);
+ // Keep cursed conflicting equipment equipped when possible; never delete an item.
+ if(!locked(eq.weapon)&&[eq.shield,eq.offhand].some(locked)){p.inventory.push(eq.weapon);delete eq.weapon}
+ else{for(const k of ['shield','offhand'])if(eq[k]){p.inventory.push(eq[k]);delete eq[k]}}
+ return true;
+}
+const migrate242=migrate;
+migrate=function(){migrate242();for(const p of state.roster)repairGrip242(p)};
+const mark242=equipMark193;
+equipMark193=function(p,d,it){const mark=mark242(p,d,it);if(!d?.slot||it?.identified===false)return mark;const reason=gripConflict242(p,d);return mark+(reason?' <small class="muted">'+esc(reason)+'</small>':'')};
+const shop242=shop;
+shop=function(id,mode='buy',message=''){shop242(id,mode,message);const p=hero($('shopHero')?.value);if(!p)return;for(const btn of app.querySelectorAll('[data-shop^="buy:"]')){const d=itemDef(btn.dataset.shop.split(':')[1]);if(d?.slot==='weapon'){const title=btn.closest('.entry')?.querySelector('strong');if(title)title.textContent=d.name+'（'+weaponGrip242(d)+'）'}}for(const btn of app.querySelectorAll('[data-shop^="equip:"]')){const it=p.inventory[Number(btn.dataset.shop.split(':')[1])];if(gripConflict242(p,itemDef(it)))btn.disabled=true}};
+const inventory242=inventoryUI;
+inventoryUI=function(message=''){inventory242(message);for(const btn of app.querySelectorAll('[data-equipfield]')){const [id,i]=btn.dataset.equipfield.split(':').map(Number),p=hero(id);if(gripConflict242(p,itemDef(p?.inventory[i])))btn.disabled=true}};
 
 installMusic();boot145();
