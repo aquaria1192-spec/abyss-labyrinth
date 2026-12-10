@@ -136,7 +136,7 @@ const trapNames=['罠なし','毒針','毒ガス','石弓','爆弾','麻痺ガ�
 const chestKinds=[{name:'木製宝箱',difficulty:15,multiplier:1},{name:'鉄製宝箱',difficulty:30,multiplier:2},{name:'豪華な宝箱',difficulty:45,multiplier:3},{name:'魔法の宝箱',difficulty:60,multiplier:4}];
 function createChest(force){let f=state.floor||1,k=force??Math.min(3,dice(f+1));let kind=chestKinds[k],pool=f>1?['fineSword','cursedSword','potion','antidote',...(R.stage>=4?['ringGuard','silverBow',...(f===3?['ancientCharm','flameBlade']:[])]:[])]:['potion','antidote','fineSword','cursedSword'];return {kind:k,trap:dice(trapNames.length),difficulty:kind.difficulty+f*3,investigated:false,diagnosis:null,disarmTried:false,triggered:false,disarmed:false,opened:false,goldPaid:false,gold:(15+dice(25))*kind.multiplier*f,items:[{id:pool[dice(pool.length)],identified:false,cursed:false}],message:'宝箱を発見した。'}}
 const CHEST_DROP_RATE185=.5;
-function canDropChest(b){return !!b&&b.phase==='result'&&(/^boss(?:[1-9]|10)$/.test(b.fixed||'')||b.groups?.some(g=>g.members.some(e=>e.boss))||chance(CHEST_DROP_RATE185))}
+function canDropChest(b){return !!b&&b.fixed!=='trainingGhost248'&&b.phase==='result'&&(/^boss(?:[1-9]|10)$/.test(b.fixed||'')||b.groups?.some(g=>g.members.some(e=>e.boss))||chance(CHEST_DROP_RATE185))}
 function afterVictory(){let b=state.battle;if(!b||b.phase!=='result')return;state.battle=null;if(state.pendingChest){state.chest=state.pendingChest;delete state.pendingChest}else {if(b.fixed==='secretGuardian2')state.story.secretChest=true;if(canDropChest(b)){state.chest=createChest(b.fixed==='secretGuardian2'?2:undefined,b);if(b.fixed==='secretGuardian2')state.chest.items[0]={id:'fineSword',identified:false,cursed:false}}}save();if(state.chest)chestUI();else exploreUI()}
 const trapProfiles229={'盗賊':{bonus:.28,cap:.95},'忍者':{bonus:.20,cap:.85},'狩人':{bonus:.15,cap:.80},'吟遊詩人':{bonus:.10,cap:.75}};
 function trapSkill(p,chest=state.chest){const profile=trapProfiles229[p.job]||{bonus:0,cap:.65};const difficulty=Math.max(0,Number(chest?.difficulty)||0),lv=Math.max(1,Number(p.lv)||1),speed=Math.max(0,Number(p.stats?.[4])||0),luck=Math.max(0,Number(p.stats?.[5])||0);const raw=.45+lv*.012+(speed+luck)*.007+profile.bonus-difficulty*.0025;return Math.round(limit(raw,.05,profile.cap)*100)/100}
@@ -242,7 +242,7 @@ const drawBeforeStairs=drawMaze;
 drawMaze=function(d){drawBeforeStairs(d);let cv=$('mazeCanvas');if(!cv)return;let context=cv.getContext('2d');if(!context?.fillText)return;if(tile(d.x,d.y)==='E'||tile(d.x,d.y)==='T'){context.save();context.fillStyle='#10131cbb';context.fillRect(100,240,280,60);context.fillStyle='#ecd19a';context.textAlign='center';context.font='bold 20px serif';context.fillText(tile(d.x,d.y)==='T'?'▼ 下り階段':state.floor>1?'▲ 上り階段':'▲ 街への帰還ハシゴ',240,278);context.restore()}};
 function fixedAt(d){let f=state.floor||1;if(d.x===17&&d.y===17)return {id:'boss'+f,enemies:[bossIds[f]],respawn:'never'};if(d.x===7&&d.y===7&&f===1)return {id:'1:7,7',enemies:['goblin'],respawn:'never'};if(d.x===13&&d.y===9&&f>1)return {id:'guardian'+f,enemies:[f===2?'wraith':'golemEnemy'],respawn:'entry'};return null}
 const afterMoveBeforeFloors=afterMove;
-afterMove=function(d,before){if(d.steps===before)return;for(let p of team().filter(p=>p.effects.poison))hurt(p,1);if(partyDefeated()){wipeParty();return}if(rescueHere())return;if(tile(d.x,d.y)==='E')return;if(state.floor===2&&d.x===11&&d.y===11&&!state.story.secretChest&&!state.defeated.secretGuardian2){startBattle(['wraith'],'secretGuardian2');return}let fixed=fixedAt(d);if(fixed&&!state.defeated[fixed.id]){if(fixed.id==='boss2'&&!state.story.puzzle){R.message='灰冠の王の結界がある。地下2階の座標6,10の碑文を調べてください。';return}startBattle(fixed.enemies,fixed.id);return}if(state.cooldown>0){state.cooldown--;return}let encounter=R.encounter[state.floor]*(team().some(p=>p.job==='狩人')?.85:1);if(chance(encounter)){let pool=enemies.filter(e=>e.floor===state.floor&&!e.boss),weighted=pool.flatMap(e=>Array(e.weight||1).fill(e.id));let ids=Array.from({length:state.floor===1?1:1+dice(Math.min(3,state.floor))},()=>weighted[dice(weighted.length)]);startBattle(ids)}};
+afterMove=function(d,before){if(d.steps===before)return;for(let p of team().filter(p=>p.effects.poison))hurt(p,1);if(partyDefeated()){wipeParty();return}if(rescueHere())return;if(tile(d.x,d.y)==='E')return;if(state.floor===2&&d.x===11&&d.y===11&&!state.story.secretChest&&!state.defeated.secretGuardian2){startBattle(['wraith'],'secretGuardian2');return}let fixed=fixedAt(d);if(fixed&&(fixed.id==='trainingGhost248'||!state.defeated[fixed.id])){if(fixed.id==='boss2'&&!state.story.puzzle){R.message='灰冠の王の結界がある。地下2階の座標6,10の碑文を調べてください。';return}startBattle(fixed.enemies,fixed.id);return}if(state.cooldown>0){state.cooldown--;return}let encounter=R.encounter[state.floor]*(team().some(p=>p.job==='狩人')?.85:1);if(chance(encounter)){let pool=enemies.filter(e=>e.floor===state.floor&&!e.boss&&!e.training248),weighted=pool.flatMap(e=>Array(e.weight||1).fill(e.id));let ids=Array.from({length:state.floor===1?1:1+dice(Math.min(3,state.floor))},()=>weighted[dice(weighted.length)]);startBattle(ids)}};
 const finishBeforeStory=finishBattle;
 finishBattle=function(){return finishBeforeStory()};
 const enemyBeforeBoss=enemyTurn;
@@ -780,7 +780,7 @@ shop=function(id,mode='buy',message=''){shop193(id,mode,message);let select=$('s
 
 /* Ver.1.94 — normal encounters contain multiple enemies; boss remains unique.
    Small silhouettes are arranged inside each group without enlarging the scene. */
-function encounterCount194(m){if(m.boss)return 1;let cap=Math.min(9,Math.max(3,Number(m.max)||2));return 2+dice(cap-1)}
+function encounterCount194(m){if(m.training248||m.boss)return 1;let cap=Math.min(9,Math.max(3,Number(m.max)||2));return 2+dice(cap-1)}
 function groupArt194(e,count){return count>0?sprite(e):''}
 const battle194=battleUI;
 battleUI=function(){battle194();if(view!=='battle'||state.battle?.phase!=='commands'||pending191(state.battle))return;let overlay=app.querySelector('.enemy-groups');if(!overlay)return;let groups=visibleEnemyGroups160(state.battle.groups);overlay.dataset.count=String(groups.length);overlay.innerHTML=groups.map(g=>{let live=g.members.filter(enemyAlive);return '<div>'+groupArt194(live[0],live.length)+'<strong>'+esc(g.name)+' ×'+live.length+'</strong><small>'+live.map(e=>esc(e.effects?.sleep?'睡眠':e.status||'正常')).join('・')+'</small></div>'}).join('')};
@@ -1513,5 +1513,26 @@ const controls247=musicUpdateControls;
 musicUpdateControls=function(){controls247();if(audio247&&!audio247.paused&&$('musicTrack'))$('musicTrack').textContent=(musicTracks[musicScene]?.name||'音楽')+'（オーケストラ）'};
 const install247=installMusic;
 installMusic=function(){install247();const volume=$('musicVolume');if(volume)volume.addEventListener('input',()=>{if(audio247&&!fade247.has(audio247))audio247.volume=musicPrefs.volume/100*.75});};
+
+
+/* Ver.2.48 — repeatable training ghost, outside random encounters. */
+const trainingGhost248={id:'trainingGhost248',name:'不滅の亡霊',floor:1,hp:65,power:2,ac:6,speed:3,xp:600,gold:0,sprite:6,max:1,weight:0,defense:0,undead:true,resist:{光:1.4,sleep:.15,paralysis:.2,death:0},training248:true};
+enemies.push(trainingGhost248);
+function trainingLocation248(){
+ const m=maps[1],queue=[[1,1,0]],seen=new Set(['1,1']),reserved=new Set(['1,1','7,7','17,17','17,5','5,9','11,11','13,9',...(rooms180[1]||[]).map(r=>cellKey(r.x,r.y))]);
+ const candidates=[];
+ for(let i=0;i<queue.length;i++){const [x,y,dist]=queue[i],k=cellKey(x,y);
+  if(dist>=4&&m[y][x]==='.'&&!reserved.has(k)&&!features184[1]?.[k])candidates.push({x,y,dist});
+  for(const [dx,dy] of directions){const a=x+dx,b=y+dy,key=cellKey(a,b),edge=edgeKey184(x,y,a,b);if(seen.has(key)||!['.','E'].includes(m[b]?.[a])||walls236[1]?.has(edge)||oneWay184[1]?.[edge])continue;seen.add(key);queue.push([a,b,dist+1])}
+ }
+ return candidates[0]||{x:5,y:9};
+}
+const trainingPlace248=trainingLocation248();
+const fixed248=fixedAt;
+fixedAt=function(d){if((state.floor||1)===1&&d.x===trainingPlace248.x&&d.y===trainingPlace248.y)return {id:'trainingGhost248',enemies:['trainingGhost248'],respawn:'repeat'};return fixed248(d)};
+const explore248=exploreUI;
+exploreUI=function(){explore248();if(view!=='explore'||state.floor!==1)return;const d=dungeonState(),panel=app.querySelector('.panel');if(!panel)return;const note=document.createElement('p');note.className='gold';note.textContent='修練の亡霊：座標 '+(trainingPlace248.x+1)+','+(trainingPlace248.y+1)+'（再訪で復活・経験値600）';panel.appendChild(note)};
+const map248=mazeMap;
+mazeMap=function(d){const html=map248(d);if((state.floor||1)!==1||!d.seen.includes(cellKey(trainingPlace248.x,trainingPlace248.y)))return html;return html.replace('</svg>','<circle cx="'+(trainingPlace248.x*10+5)+'" cy="'+(trainingPlace248.y*10+5)+'" r="3" fill="#bd83ed"><title>不滅の亡霊（修練）</title></circle></svg>')};
 
 installMusic();boot145();
