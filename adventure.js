@@ -1289,4 +1289,59 @@ shop=function(id,mode='buy',message=''){shop242(id,mode,message);const p=hero($(
 const inventory242=inventoryUI;
 inventoryUI=function(message=''){inventory242(message);for(const btn of app.querySelectorAll('[data-equipfield]')){const [id,i]=btn.dataset.equipfield.split(':').map(Number),p=hero(id);if(gripConflict242(p,itemDef(p?.inventory[i])))btn.disabled=true}};
 
+
+/* Ver.2.43: expanded equipment catalog; existing item IDs and stats unchanged. */
+const gearJobs243={
+ blade:'戦士 侍 君主 暗黒騎士 忍者',heavy:'戦士 君主 暗黒騎士',light:'戦士 盗賊 忍者 狩人 吟遊詩人',bow:'戦士 盗賊 狩人 忍者 吟遊詩人',staff:'魔術師 僧侶 司教 召喚士 錬金術師 吟遊詩人',holy:'戦士 僧侶 司教 君主 暗黒騎士',fist:'格闘家 忍者',shield:'戦士 僧侶 侍 君主 暗黒騎士 狩人',cloth:'*',medium:'戦士 僧侶 盗賊 司教 侍 君主 忍者 狩人 格闘家 吟遊詩人 暗黒騎士 錬金術師',plate:'戦士 侍 君主 暗黒騎士'
+};
+// id, name, jobs, grip, range, base power, progression, accuracy, attacks
+const weaponFamilies243=[
+ ['knife','短剣','light',1,1,4,1.8,8,1],
+ ['sabre','曲剣','blade',1,1,7,2.5,5,1],
+ ['rapier','細剣','light',1,1,5,2,12,1],
+ ['katana','刀','blade',1,1,8,2.8,4,1],
+ ['hatchet','手斧','heavy',1,1,8,2.5,0,1],
+ ['hammer','戦槌','holy',1,1,7,2.5,0,1],
+ ['greatsword','大剣','heavy',2,1,12,3.5,-4,1],
+ ['greataxe','大戦斧','heavy',2,1,13,3.6,-6,1],
+ ['spear','長槍','blade',2,2,9,2.8,2,1],
+ ['halberd','斧槍','heavy',2,2,11,3.2,-2,1],
+ ['crossbow','弩','bow',2,3,8,2.6,5,1],
+ ['wand','魔法の小杖','staff',1,1,3,1.4,5,1],
+ ['rod','魔術師の長杖','staff',2,2,5,2,3,1],
+ ['claw','鉤爪','fist',2,1,4,1.8,6,2],
+ ['whip','鞭','light',1,2,5,1.8,3,1],
+ ['flail','鎖付き鉄球','holy',1,1,8,2.4,-2,1]
+];
+// id, name, slot, jobs, base AC reduction, progression
+const armorFamilies243=[
+ ['cloth','法衣','armor','cloth',1,.65],
+ ['hide','軽鎧','armor','medium',2,.85],
+ ['scale','鱗鎧','armor','medium',3,.95],
+ ['heavy','重装鎧','armor','plate',4,1.05],
+ ['buckler','円盾','shield','shield',1,.45],
+ ['tower','大盾','shield','heavy',2,.55],
+ ['hood','頭巾','head','cloth',1,.25],
+ ['helm','戦兜','head','plate',2,.35],
+ ['silkglove','手袋','hands','cloth',1,.20],
+ ['gauntlet','籠手','hands','medium',1,.35],
+ ['ring','護りの指輪','accessory','cloth',1,.25],
+ ['amulet','護符','accessory','cloth',1,.30]
+];
+const gearTiers243=[
+ [1,'青銅',1,'無'],[2,'鋼鉄',2,'無'],[4,'白銀',2,'光'],[6,'竜晶',3,'火'],[8,'星影',4,'無'],[10,'奈落',5,'闇']
+];
+const addedGear243=[];
+for(const [floor,prefix,rarity,element] of gearTiers243){
+ for(const [id,name,jobs,hands,range,base,growth,hit,attacks] of weaponFamilies243){
+  const power=Math.round(base+(floor-1)*growth),price=Math.round((power*power*3+floor*25)/5)*5;
+  addedGear243.push({id:'g243w_'+id+'_'+floor,name:prefix+'の'+name,type:'武器',slot:'weapon',jobs:gearJobs243[jobs],hands,range,power,hit:hit+Math.floor((floor-1)/2),attacks,element,price,stock:floor===1&&['knife','sabre','hatchet','hammer','spear','crossbow','wand','claw'].includes(id)?-1:0,rarity,floor,acBonus:0});
+ }
+ for(const [id,name,slot,jobs,base,growth] of armorFamilies243){
+  const power=Math.max(1,Math.round(base+(floor-1)*growth)),price=Math.round((power*power*12+floor*25)/5)*5;
+  addedGear243.push({id:'g243a_'+id+'_'+floor,name:prefix+'の'+name,type:slot==='accessory'?'装飾品':'防具',slot,jobs:gearJobs243[jobs],power,price,stock:floor===1&&['cloth','hide','buckler','hood','silkglove'].includes(id)?-1:0,rarity,floor,range:1,hit:0,attacks:1,element:'無',acBonus:-power});
+ }
+}
+shopItems.push(...addedGear243);
+
 installMusic();boot145();
