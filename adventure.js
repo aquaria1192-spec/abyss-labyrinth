@@ -1379,6 +1379,9 @@ const specialGear244={
  g243a_amulet_10:{statusResist:{poison:.50,sleep:.50,paralysis:.50,stone:.50,silence:.50,confuse:.50,blind:.50}}
 };
 for(const [id,effect] of Object.entries(specialGear244)){const d=itemDef(id);if(d)d.special244=effect}
+/* Ver.2.45: weapon-based vital strikes, independent of ninja's innate skill. */
+const vitalRates245={"spiderDagger":0.03,"vampireBlade":0.05,"demonBlade":0.08,"g243w_rapier_4":0.04,"g243w_katana_6":0.06,"g243w_knife_8":0.08,"g243w_katana_10":0.1,"g243w_knife_10":0.12,"g243w_claw_10":0.07};
+for(const [id,rate] of Object.entries(vitalRates245)){const d=itemDef(id);if(d?.slot==='weapon')d.special244={...d.special244,vitalRate:rate}}
 const statusNames244={poison:'毒',sleep:'睡眠',paralysis:'麻痺',stone:'石化',silence:'沈黙',confuse:'混乱',blind:'暗闇'};
 const percent244=n=>Math.round(n*100)+'%';
 function effectLabel244(d){const e=d?.special244;if(!e)return '';let out=[];
@@ -1386,6 +1389,7 @@ function effectLabel244(d){const e=d?.special244;if(!e)return '';let out=[];
  if(e.undead)out.push('不死系への威力 ＋'+percent244(e.undead));
  if(e.drain)out.push('与ダメージの'+percent244(e.drain)+'をHP吸収');
  if(e.inflict)out.push(statusNames244[e.inflict]+'付与 '+percent244(e.chance)+'（ボス無効）');
+ if(e.vitalRate)out.push('急所突き '+percent244(e.vitalRate)+'（命中時・ボス無効）');
  if(e.magic)out.push('攻撃魔法威力 ＋'+percent244(e.magic));
  if(e.magicResist)out.push('敵の魔法被害 −'+percent244(e.magicResist));
  if(e.physicalResist)out.push('通常物理被害 −'+percent244(e.physicalResist));
@@ -1404,6 +1408,7 @@ physical=function(a,t,o={}){
  if(e.bonusRate)n+=Math.floor(n*e.bonusRate*(e.bonusElement?(t.resist?.[e.bonusElement]??1):1));
  if(e.undead&&t.undead)n+=Math.floor(n*e.undead);
  if(e.drain){const heal=Math.min(a.maxHp-a.hp,Math.floor(Math.min(n,t.hp)*e.drain));if(heal>0){a.hp+=heal;eventLog(a.name+'は生命吸収でHPを'+heal+'回復した。')}}
+ if(e.vitalRate&&!t.boss&&enemyAlive(t)&&!state.roster.includes(t)&&t.hp>n&&chance(e.vitalRate)){eventLog(a.name+'の急所突きが発動！ '+t.name+'を急所撃破した。');return t.hp}
  if(e.inflict&&!t.boss&&t.hp>n&&chance(e.chance)){setEffect(t,e.inflict,3);eventLog(t.name+'に'+statusNames244[e.inflict]+'を付与した。')}
  return n;
 };
