@@ -107,13 +107,13 @@ function castSpell(p,id,c={},scene='battle'){let s=spellDefinitions.find(s=>s.id
  if(s.effect==='curePoison'){delete t.effects.poison;continue}if(s.effect==='cureParalysis'){if(t.status==='麻痺'){t.status='正常';delete t.effects.paralysis}continue}if(s.effect==='recovery'){cure(t,true);continue}
  if(['ac','attack','haste','resist','blood'].includes(s.effect)){t.buffs[s.effect==='blood'?'attack':s.effect]={value:s.power,turns:s.duration};if(s.effect==='blood')t.buffs.blood={value:.25,turns:s.duration};continue}
  if(!chance(s.success*(t.resist?.[s.effect]??1))){eventLog(t.name+'は抵抗した。');continue}
- if(['damage','holy','drain'].includes(s.effect)){let n=Math.max(0,Math.floor((s.power+stat/3+(p.buffs.spell?.value||0)+dice(5))*(t.resist?.[s.element]??1)*(s.effect==='holy'&&t.undead?2:1)));t.hp=Math.max(0,t.hp-n);delete t.effects.sleep;if(s.effect==='drain')p.hp=Math.min(p.maxHp,p.hp+Math.floor(n/2));eventLog(t.name+'に'+n+'ダメージ。')}
+ if(['damage','holy','drain'].includes(s.effect)){let n=Math.max(0,Math.floor((s.power+stat/3+(p.buffs.spell?.value||0)+dice(5))*(1+Math.min(.5,equippedEffects244(p).reduce((n,e)=>n+(e.magic||0),0)))*(t.resist?.[s.element]??1)*(s.effect==='holy'&&t.undead?2:1)));t.hp=Math.max(0,t.hp-n);delete t.effects.sleep;if(s.effect==='drain')p.hp=Math.min(p.maxHp,p.hp+Math.floor(n/2));eventLog(t.name+'に'+n+'ダメージ。')}
  else if(s.effect==='death'){if(!t.boss&&!t.undead)t.hp=0;else eventLog(t.name+'には効かなかった。')}
  else if(s.effect==='curse')t.ac+=s.power;
  else setEffect(t,s.effect,s.duration)
  }return true}
 const previousEnemyTurn=enemyTurn;
-enemyTurn=function(e){if(!enemyAlive(e)||e.effects.sleep||e.status==='麻痺')return;if(e.magic&&!e.effects.silence&&chance(.35)){let targets=e.magic==='group'?living():[living()[dice(living().length)]];for(let p of targets.filter(Boolean)){let n=Math.max(1,Math.floor((e.power+4)*(1-(p.buffs.resist?.value||0))));hurt(p,n);if(e.inflict&&chance(.2))setEffect(p,e.inflict);logBattle(e.name+'の魔法 → '+p.name+'：'+n+'ダメージ')}return}previousEnemyTurn(e);if(e.inflict&&chance(.15)){let t=living()[dice(living().length)];if(t)setEffect(t,e.inflict)}};
+enemyTurn=function(e){if(!enemyAlive(e)||e.effects.sleep||e.status==='麻痺')return;if(e.magic&&!e.effects.silence&&chance(.35)){let targets=e.magic==='group'?living():[living()[dice(living().length)]];for(let p of targets.filter(Boolean)){let n=Math.max(1,Math.floor((e.power+4)*(1-(p.buffs.resist?.value||0))*(1-resistance244(p,'magicResist'))));hurt(p,n);if(e.inflict&&chance(.2))setEffect(p,e.inflict);logBattle(e.name+'の魔法 → '+p.name+'：'+n+'ダメージ')}return}previousEnemyTurn(e);if(e.inflict&&chance(.15)){let t=living()[dice(living().length)];if(t)setEffect(t,e.inflict)}};
 const previousTick=tickEffects;
 tickEffects=function(){for(let p of team()){if(p.hp>0&&!['死亡','灰化','ロスト','石化'].includes(p.status)&&p.summon&&p.summon.turns>0){let e=battleEnemies()[0];if(e){let n=Math.floor(p.summon.power*(e.resist?.[p.summon.element]??1));e.hp=Math.max(0,e.hp-n);logBattle(p.summon.name+'が'+e.name+'に'+n+'ダメージ。')}if(--p.summon.turns<=0)p.summon=null}}previousTick();for(let p of [...team(),...battleEnemies()]){if(p.status==='麻痺'&&!p.effects.paralysis)p.status='正常'}};
 const prevClearBuffs=clearBattleBuffs;
@@ -143,7 +143,7 @@ function trapSkill(p,chest=state.chest){const profile=trapProfiles229[p.job]||{b
 function trapCombined233(p,chest=state.chest){const rate=trapSkill(p,chest);return Math.round(rate*rate*1000)/10}
 function investigateChest(p){let c=state.chest;if(!c||!able(p)||c.investigated||c.opened)return false;c.investigated=true;c.diagnosis=chance(trapSkill(p))?c.trap:null;c.message=c.diagnosis===null?p.name+'の調査：罠を判別できなかった。解除する罠を推測するか、宝箱を放棄してください。':p.name+'の調査：'+trapNames[c.diagnosis]+'を確認した。';if(c.diagnosis===0)c.message=p.name+'の調査：罠なし。解除は不要です。';save();return true}
 function disarmChest(p,guess){let c=state.chest;if(!c||!able(p)||c.disarmTried||c.opened||c.disarmed||c.triggered||guess===null||guess===undefined||String(guess).trim()===''||!Number.isInteger(Number(guess))||Number(guess)<0||Number(guess)>=trapNames.length)return false;if(c.trap===0){c.disarmed=true;c.disarmTried=true;c.message='罠はありません。安全に開けられます。';save();return true}c.disarmTried=true;if(+guess===c.trap&&chance(trapSkill(p))){c.disarmed=true;c.message='罠を解除した。';save();return true}c.message='解除に失敗した。';triggerTrap(p);save();return false}
-function triggerTrap(p){let c=state.chest;if(!c||c.triggered||c.disarmed||c.trap===0)return;c.triggered=true;let targets=[2,4,5,7].includes(c.trap)?living():[p];let f=state.floor||1;c.message+=' '+trapNames[c.trap]+'が作動！';for(let q of targets){if(c.trap===1||c.trap===2)setEffect(q,'poison',999);if(c.trap===3)hurt(q,5+f*3);if(c.trap===4)hurt(q,4+f*3);if(c.trap===5)setEffect(q,'paralysis',999);if(c.trap===6){q.status='石化';setEffect(q,'stone',999)}if(c.trap===7)setEffect(q,'silence',8)}if(c.trap===8){let d=dungeonState(),cells=d.seen.filter(k=>tile(...k.split(',').map(Number))!=='#');let dest=(cells[dice(cells.length)]||'1,1').split(',').map(Number);d.x=dest[0];d.y=dest[1]}if(partyDefeated()){wipeParty();return}if(c.trap===9){state.pendingChest=c;state.chest=null;startBattle([f===1?'goblin':enemies.find(e=>e.floor===f&&!e.boss)?.id||'skeleton']);return}}
+function triggerTrap(p){let c=state.chest;if(!c||c.triggered||c.disarmed||c.trap===0)return;c.triggered=true;let targets=[2,4,5,7].includes(c.trap)?living():[p];let f=state.floor||1;c.message+=' '+trapNames[c.trap]+'が作動！';for(let q of targets){if(c.trap===1||c.trap===2)setEffect(q,'poison',999);if(c.trap===3)hurt(q,5+f*3);if(c.trap===4)hurt(q,4+f*3);if(c.trap===5)setEffect(q,'paralysis',999);if(c.trap===6){setEffect(q,'stone',999)}if(c.trap===7)setEffect(q,'silence',8)}if(c.trap===8){let d=dungeonState(),cells=d.seen.filter(k=>tile(...k.split(',').map(Number))!=='#');let dest=(cells[dice(cells.length)]||'1,1').split(',').map(Number);d.x=dest[0];d.y=dest[1]}if(partyDefeated()){wipeParty();return}if(c.trap===9){state.pendingChest=c;state.chest=null;startBattle([f===1?'goblin':enemies.find(e=>e.floor===f&&!e.boss)?.id||'skeleton']);return}}
 function openChest(p){let c=state.chest;if(!c||!able(p)||c.opened)return false;triggerTrap(p);if(state.chest!==c)return false;c.opened=true;if(!c.goldPaid){let members=living();members.forEach((q,i)=>q.gold+=Math.floor(c.gold/members.length)+(i<c.gold%members.length?1:0));c.goldPaid=true;c.message+=' '+c.gold+'Gを分配した。'}save();return true}
 function takeLoot(id,index=0){let c=state.chest,p=hero(id);if(!c?.opened||!p||!team().includes(p)||!able(p)||itemCount(p)>=ITEM_LIMIT||!c.items[index])return false;p.inventory.push(c.items.splice(index,1)[0]);c.message='戦利品を受け取った。';save();return true}
 function chestUI(){let c=state.chest;if(!c)return state.battle?battleUI():exploreUI();show('chest','<section class="panel">'+title(chestKinds[c.kind].name)+'<figure class="chest-art"><img src="./%E6%9D%BE%E6%98%8E%E3%81%AB%E7%85%A7%E3%82%89%E3%81%95%E3%82%8C%E3%81%9F%E5%AE%9D%E7%AE%B1%E3%81%AE%E5%88%87%E3%82%8A%E6%8A%9C%E3%81%8D.png" alt="重厚な木製宝箱" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="chest-fallback" hidden aria-label="宝箱">▣</span></figure><p role="status">'+esc(c.message)+'</p>'+partyPanel()+'<label>調査・解除する冒険者<select id="chestHero">'+team().filter(able).map(p=>'<option value="'+p.id+'">'+esc(p.name)+' ／ '+p.job+'</option>').join('')+'</select></label>'+(!c.opened?'<div class="row"><button id="inspectChest" '+(c.investigated?'disabled':'')+'>罠を調べる（一度のみ）</button><button id="disarmChest" '+(c.disarmTried||c.disarmed||c.triggered||c.investigated&&c.diagnosis===0?'disabled':'')+'>罠を解除する</button></div><label>解除する罠<select id="trapGuess">'+trapNames.map((n,i)=>'<option value="'+i+'" '+(c.diagnosis===i?'selected':'')+'>'+n+'</option>').join('')+'</select></label><button class="primary" id="openChest">宝箱を開ける</button>':'<h3>戦利品</h3><p>空き枠のある冒険者へ自動配分します。</p>')+'<button id="abandonChest">'+(c.opened&&!c.items.length?'探索へ戻る':'宝箱・残りの品を放棄する')+'</button></section>');function refresh(){if(state.battle)battleUI();else if(state.chest)chestUI();else if(view==='chest')exploreUI()}if(!c.opened){$('inspectChest').onclick=()=>{investigateChest(hero($('chestHero').value));refresh()};$('disarmChest').onclick=()=>{disarmChest(hero($('chestHero').value),$('trapGuess').value);refresh()};$('openChest').onclick=()=>{openChest(hero($('chestHero').value));refresh()}}$('abandonChest').onclick=()=>ask('残りの宝箱を放棄して探索へ戻りますか？',()=>{state.chest=null;save();exploreUI()})}
@@ -829,7 +829,7 @@ const monsterRows200={
 const newMonsterIds200=new Set();
 for(let [floor,rows] of Object.entries(monsterRows200)){let f=+floor,pool=enemies.filter(e=>e.floor===f&&!e.boss),avg=k=>pool.reduce((n,e)=>n+(e[k]||0),0)/pool.length;for(let [id,name,role,spriteIndex,weak] of rows){let guard=role.startsWith('guard'),heavy=role.startsWith('heavy'),fast=role.startsWith('swift'),undead=role.toLowerCase().includes('undead')||role==='drain',mage=role.startsWith('mage')||['fire','ice'].includes(role),strong=heavy||guard||mage||role==='stone',inflict=role==='poison'?'poison':role==='stone'?'stone':role.startsWith('silence')?'silence':role==='confuse'?'confuse':role==='drain'?'poison':null,round=(v)=>Math.max(1,Math.round(v));let def={id,name,floor:f,hp:round(avg('hp')*(guard?1.30:heavy?1.2:fast?.78:mage?.86:1)),power:round(avg('power')*(heavy?1.28:fast?.87:mage?1.08:1)),ac:Math.round(avg('ac'))-(guard?2:0),speed:round(avg('speed')*(fast?1.3:guard?.8:1)),xp:round(avg('xp')*(strong?1.25:fast?.85:1.05)),gold:round(avg('gold')*(strong?1.2:1)),sprite:spriteIndex,max:fast?4:2,weight:strong?1:2,defense:guard?2:0,undead,boss:false,resist:{[weak]:1.4},role200:role,magic:mage?(f>=6&&role.startsWith('mage')?'group':'single'):undefined,inflict:inflict||undefined};if(role==='fire')def.resist['火']=.45;if(role==='ice')def.resist['氷']=.45;if(undead){def.resist['闇']=.5;def.resist['光']=1.5}enemies.push(def);newMonsterIds200.add(id)}}
 const specialEnemy200=enemyTurn;
-enemyTurn=function(e){if(!newMonsterIds200.has(e.id)||!enemyAlive(e)||e.effects.sleep||e.status==='麻痺')return specialEnemy200(e);let role=e.role200||'',p=living()[dice(living().length)];if(!p)return;if(role==='drain'&&chance(.22)){let before=p.hp,n=Math.max(1,Math.floor(e.power*.65));hurt(p,n);e.hp=Math.min(e.maxHp||e.hp,e.hp+Math.max(0,before-p.hp));logBattle(e.name+'の吸血：'+p.name+'に'+(before-p.hp)+'ダメージ');return}if((role==='fire'||role==='ice')&&!e.effects.silence&&chance(.3)){let element=role==='fire'?'火':'氷',targets=e.floor>=7?living():[p];for(let q of targets){let n=Math.max(1,Math.floor((e.power+2)*(1-(q.buffs.resist?.value||0))));hurt(q,n);logBattle(e.name+'の'+element+'の息吹：'+q.name+'に'+n+'ダメージ')}return}return specialEnemy200(e)};
+enemyTurn=function(e){if(!newMonsterIds200.has(e.id)||!enemyAlive(e)||e.effects.sleep||e.status==='麻痺')return specialEnemy200(e);let role=e.role200||'',p=living()[dice(living().length)];if(!p)return;if(role==='drain'&&chance(.22)){let before=p.hp,n=Math.max(1,Math.floor(e.power*.65));hurt(p,n);e.hp=Math.min(e.maxHp||e.hp,e.hp+Math.max(0,before-p.hp));logBattle(e.name+'の吸血：'+p.name+'に'+(before-p.hp)+'ダメージ');return}if((role==='fire'||role==='ice')&&!e.effects.silence&&chance(.3)){let element=role==='fire'?'火':'氷',targets=e.floor>=7?living():[p];for(let q of targets){let n=Math.max(1,Math.floor((e.power+2)*(1-(q.buffs.resist?.value||0))*(1-resistance244(q,'elementResist',element))));hurt(q,n);logBattle(e.name+'の'+element+'の息吹：'+q.name+'に'+n+'ダメージ')}return}return specialEnemy200(e)};
 // Signature gear is only drawn from a chest won against its designated enemy.
 // Each floor has one signature item, available through normal identification.
 const signatures200=[
@@ -1343,5 +1343,77 @@ for(const [floor,prefix,rarity,element] of gearTiers243){
  }
 }
 shopItems.push(...addedGear243);
+
+
+/* Ver.2.44: special effects on selected equipment, no new save fields. */
+const specialGear244={
+ flameBlade:{undead:.0,bonusElement:'火',bonusRate:.15},
+ spiderDagger:{inflict:'poison',chance:.25},
+ boneBow:{undead:.35},
+ minotaurAxe:{bonusRate:.20},
+ vampireBlade:{drain:.20},
+ iceDragonStaff:{magic:.20},
+ demonBlade:{bonusRate:.25},
+ lichStaff:{magic:.30},
+ fireGiantArmor:{elementResist:{火:.50}},
+ behemothArmor:{physicalResist:.20},
+ basiliskRing:{statusResist:{stone:.80}},
+ ancientCharm:{magicResist:.15},
+ g243w_katana_4:{bonusRate:.15},
+ g243w_rapier_6:{bonusRate:.20},
+ g243w_greatsword_8:{undead:.40},
+ g243w_claw_8:{inflict:'paralysis',chance:.15},
+ g243w_knife_10:{inflict:'sleep',chance:.25},
+ g243w_wand_6:{magic:.15},
+ g243w_rod_10:{magic:.30},
+ g243a_cloth_4:{magicResist:.15},
+ g243a_cloth_8:{magicResist:.25},
+ g243a_scale_6:{elementResist:{火:.30,氷:.30}},
+ g243a_heavy_10:{physicalResist:.25},
+ g243a_tower_8:{physicalResist:.15},
+ g243a_hood_6:{statusResist:{silence:.60}},
+ g243a_helm_8:{statusResist:{confuse:.70}},
+ g243a_silkglove_4:{statusResist:{poison:.50}},
+ g243a_gauntlet_6:{statusResist:{paralysis:.50}},
+ g243a_ring_8:{regen: .05},
+ g243a_amulet_10:{statusResist:{poison:.50,sleep:.50,paralysis:.50,stone:.50,silence:.50,confuse:.50,blind:.50}}
+};
+for(const [id,effect] of Object.entries(specialGear244)){const d=itemDef(id);if(d)d.special244=effect}
+const statusNames244={poison:'毒',sleep:'睡眠',paralysis:'麻痺',stone:'石化',silence:'沈黙',confuse:'混乱',blind:'暗闇'};
+const percent244=n=>Math.round(n*100)+'%';
+function effectLabel244(d){const e=d?.special244;if(!e)return '';let out=[];
+ if(e.bonusRate)out.push((e.bonusElement?e.bonusElement+'属性追加':'追加')+'ダメージ '+percent244(e.bonusRate));
+ if(e.undead)out.push('不死系への威力 ＋'+percent244(e.undead));
+ if(e.drain)out.push('与ダメージの'+percent244(e.drain)+'をHP吸収');
+ if(e.inflict)out.push(statusNames244[e.inflict]+'付与 '+percent244(e.chance)+'（ボス無効）');
+ if(e.magic)out.push('攻撃魔法威力 ＋'+percent244(e.magic));
+ if(e.magicResist)out.push('敵の魔法被害 −'+percent244(e.magicResist));
+ if(e.physicalResist)out.push('通常物理被害 −'+percent244(e.physicalResist));
+ for(const [k,v] of Object.entries(e.elementResist||{}))out.push(k+'の息吹被害 −'+percent244(v));
+ for(const [k,v] of Object.entries(e.statusResist||{}))out.push(statusNames244[k]+'付与阻止 '+percent244(v));
+ if(e.regen)out.push('ターン終了時 最大HPの'+percent244(e.regen)+'回復');
+ return out.join('／');
+}
+function equippedEffects244(p){return Object.values(p?.equipment||{}).filter(it=>it?.identified!==false&&it).map(it=>itemDef(it)?.special244).filter(Boolean)}
+function resistance244(p,key,sub){return Math.min(.8,1-equippedEffects244(p).reduce((r,e)=>r*(1-(sub?e[key]?.[sub]||0:e[key]||0)),1))}
+const physical244=physical;
+physical=function(a,t,o={}){
+ let n=physical244(a,t,o);if(n<=0)return n;
+ if(o.enemy)return Math.max(1,Math.floor(n*(1-resistance244(t,'physicalResist'))));
+ const e=itemDef(a.equipment?.weapon)?.special244;if(!e)return n;
+ if(e.bonusRate)n+=Math.floor(n*e.bonusRate*(e.bonusElement?(t.resist?.[e.bonusElement]??1):1));
+ if(e.undead&&t.undead)n+=Math.floor(n*e.undead);
+ if(e.drain){const heal=Math.min(a.maxHp-a.hp,Math.floor(Math.min(n,t.hp)*e.drain));if(heal>0){a.hp+=heal;eventLog(a.name+'は生命吸収でHPを'+heal+'回復した。')}}
+ if(e.inflict&&!t.boss&&t.hp>n&&chance(e.chance)){setEffect(t,e.inflict,3);eventLog(t.name+'に'+statusNames244[e.inflict]+'を付与した。')}
+ return n;
+};
+const setEffect244=setEffect;
+setEffect=function(p,name,turns=3){if(p?.hp>0&&statusNames244[name]){const rate=resistance244(p,'statusResist',name);if(rate>0&&chance(rate)){eventLog(p.name+'は装備の効果で'+statusNames244[name]+'を防いだ。');return false}}return setEffect244(p,name,turns)};
+const tick244=tickEffects;
+tickEffects=function(){tick244();if(!state.battle)return;for(const p of team()){if(!able(p)||p.hp>=p.maxHp)continue;const rate=Math.min(.15,equippedEffects244(p).reduce((n,e)=>n+(e.regen||0),0));if(rate){const heal=Math.min(p.maxHp-p.hp,Math.max(1,Math.floor(p.maxHp*rate)));p.hp+=heal;eventLog(p.name+'は装備の効果でHPを'+heal+'回復した。')}}};
+const itemName244=itemName;
+itemName=function(it){const n=itemName244(it),label=it?.identified!==false?effectLabel244(itemDef(it)):'';return label?n+'【'+label+'】':n};
+const shop244=shop;
+shop=function(id,mode='buy',message=''){shop244(id,mode,message);for(const btn of app.querySelectorAll('[data-shop^="buy:"]')){const d=itemDef(btn.dataset.shop.split(':')[1]),label=effectLabel244(d);if(label){const note=document.createElement('p');note.className='gold';note.textContent='特殊性能：'+label;btn.before(note)}}};
 
 installMusic();boot145();
