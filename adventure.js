@@ -1160,4 +1160,63 @@ migrate=function(){migrate237();resetMapping237(state)};
 const boot237=boot145;
 boot145=function(){boot237();if(!saveBlocked&&state.mappingRevision===237){const raw=localStorage.getItem(sandboxMode?key+'-test':key);if(raw&&JSON.parse(raw).mappingRevision!==237)save()}};
 
+/* Ver.2.38: random treasure distribution, targeted inventory sorting, party-wide bishop appraisal. */
+function lootRecipients238(){return team().filter(p=>able(p)&&!p.stranded&&itemCount(p)<ITEM_LIMIT)}
+function randomLoot238(all=false,index=0){
+ const c=state.chest;if(saveBlocked||(!sandboxMode&&!guard213())||!c?.opened||state.battle)return {ok:false,count:0};
+ const oldItems=c.items.slice(),oldReceipt=c.receivedLoot,oldMessage=c.message,oldInv=team().map(p=>[p,p.inventory.slice()]);
+ let count=0,received=(oldReceipt||[]).slice();
+ while(c.items.length){
+  const eligible=lootRecipients238(),i=all?0:index;
+  if(!eligible.length||!Number.isInteger(i)||i<0||i>=c.items.length)break;
+  const p=eligible[dice(eligible.length)],it=c.items.splice(i,1)[0];p.inventory.push(it);received.push({name:itemName(it),hero:p.name});count++;
+  if(!all)break;
+ }
+ if(!count)return {ok:false,count:0};
+ c.receivedLoot=received;c.message=count+'個の戦利品をランダムに配分しました。'+(c.items.length&&!lootRecipients238().length?' 空き枠がありません。所持品を整理してください。':'');
+ if(!save()){c.items=oldItems;c.receivedLoot=oldReceipt;c.message=oldMessage;for(const [p,items] of oldInv)p.inventory=items;return {ok:false,count:0}}
+ return {ok:true,count};
+}
+function discardLootSpace238(p,index){
+ if(saveBlocked||(!sandboxMode&&!guard213())||!state.chest?.opened||state.battle||!team().includes(p)||!able(p)||p.stranded||!Number.isInteger(index)||!p.inventory[index]||p.inventory[index].cursed)return false;
+ const it=p.inventory.splice(index,1)[0];if(!save()){p.inventory.splice(index,0,it);return false}return true;
+}
+const chest238=chestUI;let sortingHero238=null;
+chestUI=function(){
+ chest238();const c=state.chest,panel=app.querySelector('.chest-panel196')||app.querySelector('.panel');if(view!=='chest'||!c?.opened||!panel)return;
+ for(const b of panel.querySelectorAll('[data-loot]')){const i=+b.dataset.loot,entry=b.closest('.entry');const select=$('lootHero-'+i);if(select)select.closest('label').hidden=true;b.textContent='ランダムに受け取る';b.disabled=!lootRecipients238().length||saveBlocked;b.onclick=()=>{randomLoot238(false,i);chestUI()};if(entry)entry.classList.add('loot-entry238')}
+ for(const b of panel.querySelectorAll('[data-drop]')){const d=b.closest('details');if(d)d.hidden=true}
+ for(const d of panel.querySelectorAll('details'))if(d.querySelector('summary')?.textContent.includes('の所持品を整理'))d.hidden=true;
+ const exit=$('abandonChest');if(!exit||!c.items.length)return;
+ const section=document.createElement('section');section.className='royal-quest loot-sort238';
+ const members=team().filter(p=>able(p)&&!p.stranded),eligible=lootRecipients238();
+ section.innerHTML='<h3>戦利品の配分</h3><p>空き枠のある冒険者 '+eligible.length+'人 ／ 残り '+c.items.length+'個</p><button type="button" class="primary" data-all238 '+(!eligible.length||saveBlocked?'disabled':'')+'>すべてランダムに受け取る</button><p class="muted">受け取り先はアイテムごとに抽選します。空き枠がなくなったら残りは宝箱に保留します。</p><h3>所持品の整理</h3>'+(!eligible.length?'<p class="gold">受け取り可能な空き枠がありません。整理する冒険者を選んでください。</p>':'')+'<label>整理する冒険者<select data-sort238><option value="">選択してください</option>'+members.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' ／ '+itemCount(p)+' / '+ITEM_LIMIT+'</option>').join('')+'</select></label><div data-sort-items238></div>';
+ exit.before(section);
+ const select=section.querySelector('[data-sort238]'),list=section.querySelector('[data-sort-items238]');
+ if(members.some(p=>String(p.id)===String(sortingHero238)))select.value=String(sortingHero238);
+ function render(){sortingHero238=select.value;const p=members.find(x=>String(x.id)===select.value);list.innerHTML=p?'<p>装備を含む '+itemCount(p)+' / '+ITEM_LIMIT+' 個</p>'+(p.inventory.length?p.inventory.map((it,i)=>'<div class="entry"><strong>'+esc(itemName(it))+'</strong><button type="button" data-discard238="'+i+'" '+(it.cursed||saveBlocked?'disabled':'')+'>放棄する</button></div>').join(''):'<p>未装備の所持品はありません。</p>')+'<p class="muted">装備中の品はここでは放棄できません。</p>':'';
+ for(const b of list.querySelectorAll('[data-discard238]'))b.onclick=()=>{const i=+b.dataset.discard238,it=p.inventory[i];if(!it)return;ask(p.name+'の'+itemName(it)+'を放棄しますか？',()=>{if(p.inventory[i]!==it)return;if(discardLootSpace238(p,i))chestUI()})}}
+ select.onchange=render;render();section.querySelector('[data-all238]').onclick=()=>{randomLoot238(true);chestUI()};
+};
+function bishopIdentifyParty238(bishop,owner,index){
+ if(saveBlocked||(!sandboxMode&&!guard213())||state.battle||!team().includes(bishop)||!team().includes(owner)||!able(bishop)||bishop.stranded||owner.stranded||bishop.job!=='司教'||bishop.identifyFatigue||!Number.isInteger(index))return false;
+ const it=owner.inventory[index];if(!it||it.identified!==false||!itemDef(it))return false;
+ const old={...it},fatigue=bishop.identifyFatigue,effects=JSON.parse(JSON.stringify(bishop.effects||{})),oldMsg=R.message;
+ if(chance(limit(.35+bishop.lv*.025+bishop.stats[1]*.015,.05,.95))){it.identified=true;it.cursed=!!itemDef(it).cursed;R.message=owner.name+'の所持品：'+itemName(it)+'と判明しました。'}
+ else{bishop.identifyFatigue=true;if(itemDef(it).cursed)setEffect(bishop,'silence',6);R.message='鑑定に失敗しました。'+bishop.name+'は疲労しました。宿泊後に再挑戦できます。'}
+ if(!save()){for(const k of Object.keys(it))delete it[k];Object.assign(it,old);bishop.identifyFatigue=fatigue;bishop.effects=effects;R.message=oldMsg;return false}return true;
+}
+bishopIdentify=function(p,index){return bishopIdentifyParty238(p,p,index)};
+const menu238=adventureMenu;let bishopSelection238=null;
+adventureMenu=function(){
+ menu238();if(view!=='menu')return;const note=$('identifyMessage'),section=note?.closest('section');if(!section)return;
+ const bishops=team().filter(p=>p.job==='司教'&&!p.stranded),owners=team().filter(p=>!p.stranded),targets=owners.flatMap(p=>p.inventory.map((it,i)=>({p,it,i})).filter(x=>x.it.identified===false));
+ section.innerHTML='<h3>司教の鑑定（パーティー全体）</h3><p>未鑑定品 '+targets.length+'個</p>'+(!bishops.length?'<p>パーティーに司教がいません。</p>':'<label>鑑定する司教<select data-bishop238>'+bishops.map(p=>'<option value="'+p.id+'" '+(!able(p)||p.identifyFatigue?'disabled':'')+'>'+esc(p.name)+(p.identifyFatigue?' ／ 疲労中':!able(p)?' ／ 行動不能':'')+'</option>').join('')+'</select></label>'+(!targets.length?'<p>未鑑定品はありません。</p>':owners.map(p=>{const list=targets.filter(x=>x.p===p);return list.length?'<div class="entry"><strong>'+esc(p.name)+' の所持品</strong>'+list.map(x=>'<div class="row"><span>'+esc(itemName(x.it))+'</span><button type="button" data-appraise238="'+p.id+':'+x.i+'">鑑定する</button></div>').join('')+'</div>':''}).join(''))+'<p class="muted">持ち主を変更せずに鑑定できます。失敗時は従来どおり司教が疲労します。</p>')+'<p id="identifyMessage" role="status"></p>';
+ const select=section.querySelector('[data-bishop238]');if(!select)return;
+ const active=bishops.filter(p=>able(p)&&!p.identifyFatigue);
+ if(active.some(p=>String(p.id)===String(bishopSelection238)))select.value=String(bishopSelection238);else if(active.length)select.value=String(active[0].id);
+ select.onchange=()=>{bishopSelection238=select.value};
+ for(const b of section.querySelectorAll('[data-appraise238]')){b.disabled=!active.length||saveBlocked;b.onclick=()=>{const [id,i]=b.dataset.appraise238.split(':').map(Number);bishopSelection238=select.value;const ok=bishopIdentifyParty238(hero(select.value),hero(id),i);const msg=ok?R.message:'鑑定できませんでした。';adventureMenu();const n=$('identifyMessage');if(n)n.textContent=msg}}
+};
+
 installMusic();boot145();
