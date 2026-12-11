@@ -1574,4 +1574,53 @@ mazeMap=function(d){return map249(d).replaceAll('#736453','#a89d88').replaceAll(
 
 const chest250=chestUI;
 chestUI=function(){chest250();const c=state.chest,sel=$('chestHero');if(view!=='chest'||!c||c.opened||c.triggered||c.disarmed||!sel)return;const note=document.createElement('p');note.className='muted';note.setAttribute('role','status');sel.closest('label').after(note);const refresh=()=>{const p=hero(sel.value);note.textContent='罠発動時の回避率：'+Math.round(trapEvasion250(p,c)*100)+'%（全体罠は各冒険者ごとに判定）'};sel.addEventListener('change',refresh);refresh()};
+
+/* Ver.2.51 — declutter presentation only; retain live messages, constraints and story. */
+const redundant251=new Set([
+ '迷宮へ向かう前に、訓練場で冒険者を作り、酒場で仲間を集めよう。',
+ '職業を選ぶと必要能力まで自動で振り分けます。残りのポイントは自由に割り振れます。',
+ '職業の説明と魔法習得条件を確認できます。',
+ '選択した職業の条件を満たし、ボーナスをすべて割り振ると登録できます。',
+ '魔法の習得は実装済み（登録済み魔法のみ）。戦闘中の効果処理は今後実装します。',
+ '城では現在の進行状況に合わせて次の目標を案内します。六人編成は推奨目標です。',
+ '探索は自動保存されます。戦闘・宝箱・階層の進行も保存します。',
+ '探索・戦闘・宝箱は自動保存されます。',
+ '冒険の進行は自動保存されます。',
+ '所持品の使用、受け渡し、装備変更ができます。',
+ '正常なパーティーメンバーと街の預かり金を選択した冒険者に集めます。',
+ '確認する冒険者を選んでください。',
+ '① 主武器と副武器を選ぶ　② 装備を確定',
+ '持ち主を変更せずに鑑定できます。失敗時は従来どおり司教が疲労します。',
+ '空き枠のある冒険者へ自動配分します。',
+ '戦利品は空き枠のある冒険者に自動配分されます。所持品を整理して空きができると、残りの品も自動で配分します。'
+]);
+const concise251=new Map([
+ ['報酬は生存者に分配済み。レベルアップは宿屋・馬小屋で行います。','レベルアップ：宿屋・馬小屋'],
+ ['レベルアップは宿屋・馬小屋で行います。','レベルアップ：宿屋・馬小屋'],
+ ['麻痺・石化は確実に回復。死亡・灰化は生命力に応じて蘇生を判定します。失敗しても返金されません。','麻痺・石化：成功率100% ／ 蘇生：生命力依存 ／ 返金なし'],
+ ['依頼報酬は街の預かり金へ入り、商店の「所持金を集める」で受け取れます。','依頼報酬：街の預かり金'],
+ ['Lv.50で職業マスター。転職時に未継承の固有技能を1つ継承します。','職業マスター：Lv.50 ／ 固有技能継承：1つ'],
+ ['片手持ちの剣・刀2本で通常攻撃2回、特殊技能3回。盾は二刀流確定時に所持品へ戻ります。','通常攻撃2回 ／ 技能3回 ／ 盾併用不可'],
+ ['状態異常・所持金不足の冒険者は対象外となります。','対象外：状態異常・所持金不足'],
+ ['深淵の迷宮 地下1階。街へ戻るには入口のハシゴを登ってください。','地下1階'],
+ ['画面の行動結果をタップして進む','タップで次へ'],
+ ['通常の扉は前進で自動的に開きます。',''],
+ ['探索済みの部屋：緑印は固定敵の討伐済み地点。隠し扉は正面を調べて発見できます。','緑：討伐済み'],
+ ['渡したい道具の「渡す」を押し、受け取る仲間を選んで確定してください。装備中の道具は先に外してください。','受け渡し：未装備品のみ']
+]);
+function simplify251(root){
+ for(const p of root.querySelectorAll('p')){
+  if(p.children.length||p.id||p.matches('[data-preview231],.handoff-preview205,.turn-action p,.battle-log p,.royal-quest:not(p) p[role="status"]'))continue;
+  const t=p.textContent.trim();if(!t)continue;
+  if(redundant251.has(t)&&!p.hasAttribute('role')){p.classList.add('redundant251');continue}
+  if(concise251.has(t)){const next=concise251.get(t);if(t==='通常の扉は前進で自動的に開きます。'&&p.classList.contains('maze-message')){p.textContent='';continue}if(!p.hasAttribute('role'))p.textContent=next;continue}
+  if(!p.hasAttribute('role')&&t.startsWith('装備を含む ')&&t.includes('。鑑定済みの品名'))p.textContent=t.split('。')[0];
+  if(!p.hasAttribute('role')&&t.startsWith('外した装備は所持品へ戻ります（'))p.textContent=t.replace('外した装備は所持品へ戻ります（','').replace('）。','');
+  if(!p.hasAttribute('role')&&t.startsWith('帰還ハシゴ：座標'))p.textContent='入口 2,2 ／ 橙：扉';
+ }
+}
+let compactQueued251=false;
+const observer251=new MutationObserver(()=>{if(compactQueued251)return;compactQueued251=true;queueMicrotask(()=>{compactQueued251=false;simplify251(app)})});
+observer251.observe(app,{childList:true,subtree:true});
+
 installMusic();boot145();
