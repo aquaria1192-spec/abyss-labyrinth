@@ -622,7 +622,7 @@ castle=function(){migrate();let s=state.story,fs=Array.from({length:10},(_,i)=>i
 const step175=afterMove;
 afterMove=function(d,before){if(d.steps!==before&&state.floor>=4){let effect=special175[state.floor]?.[cellKey(d.x,d.y)];if(effect==='rotate'){d.dir=(d.dir+1+dice(3))%4;R.message='回転床が作動した。'}else if(effect==='warp'){d.x=5;d.y=9;markSeen(d);R.message='転移床が作動した。'}else if(effect==='dark')R.message='暗闇に包まれた。';else if(effect==='silence')R.message='魔法を封じる領域に入った。'}return step175(d,before)};
 const cast175=castSpell;castSpell=function(p,id,c={},scene='battle'){let d=dungeonState();if(special175[state.floor]?.[cellKey(d.x,d.y)]==='silence'){eventLog('魔法禁止区域のため魔法を使用できない。');return false}return cast175(p,id,c,scene)};
-const draw175=drawMaze;drawMaze=function(d){draw175(d);if(special175[state.floor]?.[cellKey(d.x,d.y)]==='dark'){let cv=$('mazeCanvas'),ctx=cv?.getContext?.('2d');if(ctx){ctx.fillStyle='#000d';ctx.fillRect(0,0,cv.width,cv.height)}}};
+const draw175=drawMaze;drawMaze=function(d){draw175(d);if(special175[state.floor]?.[cellKey(d.x,d.y)]==='dark'){let cv=$('mazeCanvas'),ctx=cv?.getContext?.('2d');if(ctx){ctx.fillStyle='rgba(0,0,0,.62)';ctx.fillRect(0,0,cv.width,cv.height)}}};
 for(let [f,name] of deep175){let id='dungeon'+f,t=musicTracks['dungeon'+(1+(f%3))];musicTracks[id]={...t,name,bpm:Math.max(55,t.bpm+f-5)};arrangements157[id]=arrangements157['dungeon'+(1+(f%3))].slice();scores157[id]=expand157(musicTracks[id],id)}
 // Command memory does not persist dangerous item indices or stale spell/target options.
 let speed175='normal',remember175=true;
@@ -1534,5 +1534,16 @@ const explore248=exploreUI;
 exploreUI=function(){explore248();if(view!=='explore'||state.floor!==1)return;const d=dungeonState(),panel=app.querySelector('.panel');if(!panel)return;const note=document.createElement('p');note.className='gold';note.textContent='修練の亡霊：座標 '+(trainingPlace248.x+1)+','+(trainingPlace248.y+1)+'（再訪で復活・経験値600）';panel.appendChild(note)};
 const map248=mazeMap;
 mazeMap=function(d){const html=map248(d);if((state.floor||1)!==1||!d.seen.includes(cellKey(trainingPlace248.x,trainingPlace248.y)))return html;return html.replace('</svg>','<circle cx="'+(trainingPlace248.x*10+5)+'" cy="'+(trainingPlace248.y*10+5)+'" r="3" fill="#bd83ed"><title>不滅の亡霊（修練）</title></circle></svg>')};
+
+
+/* Ver.2.49 — readable dungeon lighting, configurable and saved locally. */
+const explore249=exploreUI;
+exploreUI=function(){explore249.apply(this,arguments);if(view!=='explore')return;const cv=$('mazeCanvas');if(!cv)return;
+ const box=document.createElement('div');box.className='maze-light249';box.innerHTML='<label for="mazeLight249">迷宮の明るさ</label><select id="mazeLight249"><option value="dark">雰囲気重視</option><option value="clear">見やすい（標準）</option><option value="bright">さらに明るく</option></select><button type="button" id="mapLarge249">マップ拡大</button>';
+ cv.after(box);const sel=$('mazeLight249');sel.value=mazeLight249;sel.onchange=()=>{mazeLight249=sel.value;try{localStorage.setItem('abyss-maze-light249',mazeLight249)}catch(e){}drawMaze(dungeonState())};
+ $('mapLarge249').onclick=()=>{const old=$('mazeMapDialog249');if(old)old.remove();const dialog=document.createElement('dialog');dialog.id='mazeMapDialog249';dialog.className='map-dialog249';dialog.innerHTML='<h2>探索済みマップ</h2>'+mazeMap(dungeonState())+'<p>金：入口・階段 ／ 紫：階段・修練の亡霊 ／ 橙：扉 ／ 白い矢印：現在の向き</p><button type="button" class="primary">閉じる</button>';document.body.append(dialog);dialog.querySelector('button').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal()};
+};
+const map249=mazeMap;
+mazeMap=function(d){return map249(d).replaceAll('#736453','#a89d88').replaceAll('#171922','#292b34').replaceAll('#efb663','#ffbf59').replaceAll('#f8d28b','#fce15d')};
 
 installMusic();boot145();
