@@ -1242,7 +1242,7 @@ adventureMenu=function(){
  const active=bishops.filter(p=>able(p)&&!p.identifyFatigue);
  if(active.some(p=>String(p.id)===String(bishopSelection238)))select.value=String(bishopSelection238);else if(active.length)select.value=String(active[0].id);
  select.onchange=()=>{bishopSelection238=select.value};
- for(const b of section.querySelectorAll('[data-appraise238]')){b.disabled=!active.length||saveBlocked;b.onclick=()=>{const [id,i]=b.dataset.appraise238.split(':').map(Number);bishopSelection238=select.value;const ok=bishopIdentifyParty238(hero(select.value),hero(id),i);const msg=ok?R.message:'鑑定できませんでした。';adventureMenu();const n=$('identifyMessage');if(n)n.textContent=msg}}
+ for(const b of section.querySelectorAll('[data-appraise238]')){b.disabled=!active.length||saveBlocked;b.onclick=()=>{const [id,i]=b.dataset.appraise238.split(':').map(Number);bishopSelection238=select.value;const owner=hero(id),bishop=hero(select.value),it=owner?.inventory[i],before=itemName(it);const ok=bishopIdentifyParty238(bishop,owner,i);const msg=ok?R.message:'鑑定できませんでした。';adventureMenu();const n=$('identifyMessage');if(n)n.textContent=msg;showAppraisal252({owner,bishop,it,before,ok,msg,method:'司教'})}}
 };
 
 /* Ver.2.40: automatic loot only; Japanese display labels. */
@@ -1622,5 +1622,28 @@ function simplify251(root){
 let compactQueued251=false;
 const observer251=new MutationObserver(()=>{if(compactQueued251)return;compactQueued251=true;queueMicrotask(()=>{compactQueued251=false;simplify251(app)})});
 observer251.observe(app,{childList:true,subtree:true});
+
+
+/* Ver.2.52: explicit appraisal result dialog, with unidentified details kept secret. */
+function showAppraisal252({owner,bishop,it,before,ok,msg,fee,method}){
+ const success=!!ok&&it?.identified===true&&!!itemDef(it),d=success?itemDef(it):null;
+ document.getElementById('appraisal252')?.remove();
+ const dialog=document.createElement('dialog');dialog.id='appraisal252';dialog.className='appraisal252';
+ const row=(k,v)=>'<dt>'+esc(k)+'</dt><dd>'+esc(String(v??'－'))+'</dd>';
+ const special=d?effectLabel244(d):'';
+ let result='<div class="appraisal-banner252 '+(success?'appraisal-ok252':'appraisal-no252')+'">'+(success?'✓ 鑑定成功':ok?'× 鑑定失敗':'× 鑑定できませんでした')+'</div>';
+ result+='<div class="appraisal-name252"><small>鑑定前</small><strong>'+esc(before||'未鑑定品')+'</strong>'+(success?'<span aria-hidden="true">↓</span><small>鑑定後</small><strong class="appraisal-reveal252">'+esc(d.name)+'</strong>':'')+'</div>';
+ result+='<dl>'+row('持ち主',owner?.name)+row('鑑定',bishop?.name||method)+(typeof fee==='number'?row('鑑定料',fee+' G'):'');
+ if(success){
+ result+=row('種類',d.type)+row('希少度',rarity175[d.rarity||1]||'－')+(d.slot==='weapon'?row('攻撃威力',d.power)+row('持ち方',weaponGrip242(d)):d.slot?row('AC低下',d.power):'')+(d.slot?row('装備可否（持ち主）',canEquip(owner,d)?'装備可能':'装備不可'):'')+row('呪い',d.cursed||it.cursed?'あり':'なし');
+ }
+ result+='</dl>';
+ if(success){result+='<div class="appraisal-special252"><strong>特殊性能</strong><p>'+esc(special||'なし')+'</p></div>';if(d.cursed||it.cursed)result+='<p class="appraisal-warning252">呪われた品です。装備に注意してください。</p>'}
+ else result+='<p class="appraisal-warning252">'+esc(msg||'鑑定に失敗しました。')+'</p>';
+ result+='<div class="row">'+(success?'<button type="button" data-detail252>アイテム詳細</button>':'')+'<button type="button" class="primary" data-close252>閉じる</button></div>';
+ dialog.innerHTML=result;document.body.append(dialog);dialog.querySelector('[data-close252]').onclick=()=>dialog.close();
+ const detail=dialog.querySelector('[data-detail252]');if(detail)detail.onclick=()=>{dialog.close();inspectItem246(d.id)};
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+}
 
 installMusic();boot145();
