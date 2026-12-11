@@ -143,7 +143,33 @@ function trapSkill(p,chest=state.chest){const profile=trapProfiles229[p.job]||{b
 function trapCombined233(p,chest=state.chest){const rate=trapSkill(p,chest);return Math.round(rate*rate*1000)/10}
 function investigateChest(p){let c=state.chest;if(!c||!able(p)||c.investigated||c.opened)return false;c.investigated=true;c.diagnosis=chance(trapSkill(p))?c.trap:null;c.message=c.diagnosis===null?p.name+'の調査：罠を判別できなかった。解除する罠を推測するか、宝箱を放棄してください。':p.name+'の調査：'+trapNames[c.diagnosis]+'を確認した。';if(c.diagnosis===0)c.message=p.name+'の調査：罠なし。解除は不要です。';save();return true}
 function disarmChest(p,guess){let c=state.chest;if(!c||!able(p)||c.disarmTried||c.opened||c.disarmed||c.triggered||guess===null||guess===undefined||String(guess).trim()===''||!Number.isInteger(Number(guess))||Number(guess)<0||Number(guess)>=trapNames.length)return false;if(c.trap===0){c.disarmed=true;c.disarmTried=true;c.message='罠はありません。安全に開けられます。';save();return true}c.disarmTried=true;if(+guess===c.trap&&chance(trapSkill(p))){c.disarmed=true;c.message='罠を解除した。';save();return true}c.message='解除に失敗した。';triggerTrap(p);save();return false}
-function triggerTrap(p){let c=state.chest;if(!c||c.triggered||c.disarmed||c.trap===0)return;c.triggered=true;let targets=[2,4,5,7].includes(c.trap)?living():[p];let f=state.floor||1;c.message+=' '+trapNames[c.trap]+'が作動！';for(let q of targets){if(c.trap===1||c.trap===2)setEffect(q,'poison',999);if(c.trap===3)hurt(q,5+f*3);if(c.trap===4)hurt(q,4+f*3);if(c.trap===5)setEffect(q,'paralysis',999);if(c.trap===6){setEffect(q,'stone',999)}if(c.trap===7)setEffect(q,'silence',8)}if(c.trap===8){let d=dungeonState(),cells=d.seen.filter(k=>tile(...k.split(',').map(Number))!=='#');let dest=(cells[dice(cells.length)]||'1,1').split(',').map(Number);d.x=dest[0];d.y=dest[1]}if(partyDefeated()){wipeParty();return}if(c.trap===9){state.pendingChest=c;state.chest=null;startBattle([f===1?'goblin':enemies.find(e=>e.floor===f&&!e.boss)?.id||'skeleton']);return}}
+/* Ver.2.50: independent evasion after a chest trap activates. */
+function trapEvasion250(p,c=state.chest){
+ if(!p||!able(p))return 0;
+ const bonus={'盗賊':.15,'忍者':.20,'狩人':.10,'吟遊詩人':.05}[p.job]||0;
+ const difficulty=Math.max(0,Number(c?.difficulty)||0);
+ return Math.round(limit(.18+(Number(p.stats?.[4])||0)*.009+(Number(p.stats?.[5])||0)*.007+(Number(p.lv)||1)*.004+bonus-difficulty*.002,.05,.80)*100)/100;
+}
+function triggerTrap(p){
+ const c=state.chest;if(!c||c.triggered||c.disarmed||c.trap===0)return;
+ c.triggered=true;const f=state.floor||1;c.message+=' '+trapNames[c.trap]+'が作動！';
+ const dodge=q=>{const rate=trapEvasion250(q,c),ok=rate>0&&chance(rate);c.message+=' '+q.name+'：'+(ok?'罠を回避した！':'回避失敗。')+'（回避率'+Math.round(rate*100)+'%）';return ok};
+ if([8,9].includes(c.trap)){
+  if(dodge(p)){c.message+=' パーティーは被害を免れた。';return}
+  if(c.trap===8){const d=dungeonState(),cells=d.seen.filter(k=>{const [x,y]=k.split(',').map(Number);return tile(x,y)!=='#'&&(tile(x,y)!=='S'||d.discovered.includes(k))});const dest=(cells.length?cells[dice(cells.length)]:'1,1')||'1,1';[d.x,d.y]=dest.split(',').map(Number);markSeen(d);c.message+=' パーティーが転移した。';return}
+  state.pendingChest=c;state.chest=null;startBattle([f===1?'goblin':enemies.find(e=>e.floor===f&&!e.boss&&!e.training248)?.id||'skeleton']);return
+ }
+ const targets=[2,4,5,7].includes(c.trap)?living():[p];
+ for(const q of targets){if(dodge(q))continue;
+  if(c.trap===1||c.trap===2)setEffect(q,'poison',999);
+  if(c.trap===3)hurt(q,5+f*3);
+  if(c.trap===4)hurt(q,4+f*3);
+  if(c.trap===5)setEffect(q,'paralysis',999);
+  if(c.trap===6)setEffect(q,'stone',999);
+  if(c.trap===7)setEffect(q,'silence',8);
+ }
+ if(partyDefeated())wipeParty();
+}
 function openChest(p){let c=state.chest;if(!c||!able(p)||c.opened)return false;triggerTrap(p);if(state.chest!==c)return false;c.opened=true;if(!c.goldPaid){let members=living();members.forEach((q,i)=>q.gold+=Math.floor(c.gold/members.length)+(i<c.gold%members.length?1:0));c.goldPaid=true;c.message+=' '+c.gold+'Gを分配した。'}save();return true}
 function takeLoot(id,index=0){let c=state.chest,p=hero(id);if(!c?.opened||!p||!team().includes(p)||!able(p)||itemCount(p)>=ITEM_LIMIT||!c.items[index])return false;p.inventory.push(c.items.splice(index,1)[0]);c.message='戦利品を受け取った。';save();return true}
 function chestUI(){let c=state.chest;if(!c)return state.battle?battleUI():exploreUI();show('chest','<section class="panel">'+title(chestKinds[c.kind].name)+'<figure class="chest-art"><img src="./%E6%9D%BE%E6%98%8E%E3%81%AB%E7%85%A7%E3%82%89%E3%81%95%E3%82%8C%E3%81%9F%E5%AE%9D%E7%AE%B1%E3%81%AE%E5%88%87%E3%82%8A%E6%8A%9C%E3%81%8D.png" alt="重厚な木製宝箱" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="chest-fallback" hidden aria-label="宝箱">▣</span></figure><p role="status">'+esc(c.message)+'</p>'+partyPanel()+'<label>調査・解除する冒険者<select id="chestHero">'+team().filter(able).map(p=>'<option value="'+p.id+'">'+esc(p.name)+' ／ '+p.job+'</option>').join('')+'</select></label>'+(!c.opened?'<div class="row"><button id="inspectChest" '+(c.investigated?'disabled':'')+'>罠を調べる（一度のみ）</button><button id="disarmChest" '+(c.disarmTried||c.disarmed||c.triggered||c.investigated&&c.diagnosis===0?'disabled':'')+'>罠を解除する</button></div><label>解除する罠<select id="trapGuess">'+trapNames.map((n,i)=>'<option value="'+i+'" '+(c.diagnosis===i?'selected':'')+'>'+n+'</option>').join('')+'</select></label><button class="primary" id="openChest">宝箱を開ける</button>':'<h3>戦利品</h3><p>空き枠のある冒険者へ自動配分します。</p>')+'<button id="abandonChest">'+(c.opened&&!c.items.length?'探索へ戻る':'宝箱・残りの品を放棄する')+'</button></section>');function refresh(){if(state.battle)battleUI();else if(state.chest)chestUI();else if(view==='chest')exploreUI()}if(!c.opened){$('inspectChest').onclick=()=>{investigateChest(hero($('chestHero').value));refresh()};$('disarmChest').onclick=()=>{disarmChest(hero($('chestHero').value),$('trapGuess').value);refresh()};$('openChest').onclick=()=>{openChest(hero($('chestHero').value));refresh()}}$('abandonChest').onclick=()=>ask('残りの宝箱を放棄して探索へ戻りますか？',()=>{state.chest=null;save();exploreUI()})}
@@ -1546,4 +1572,6 @@ exploreUI=function(){explore249.apply(this,arguments);if(view!=='explore')return
 const map249=mazeMap;
 mazeMap=function(d){return map249(d).replaceAll('#736453','#a89d88').replaceAll('#171922','#292b34').replaceAll('#efb663','#ffbf59').replaceAll('#f8d28b','#fce15d')};
 
+const chest250=chestUI;
+chestUI=function(){chest250();const c=state.chest,sel=$('chestHero');if(view!=='chest'||!c||c.opened||c.triggered||c.disarmed||!sel)return;const note=document.createElement('p');note.className='muted';note.setAttribute('role','status');sel.closest('label').after(note);const refresh=()=>{const p=hero(sel.value);note.textContent='罠発動時の回避率：'+Math.round(trapEvasion250(p,c)*100)+'%（全体罠は各冒険者ごとに判定）'};sel.addEventListener('change',refresh);refresh()};
 installMusic();boot145();
