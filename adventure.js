@@ -186,7 +186,7 @@ function triggerTrap(p){
 }
 function openChest(p){let c=state.chest;if(!c||!able(p)||c.opened)return false;triggerTrap(p);if(state.chest!==c)return false;c.opened=true;if(!c.goldPaid){let members=living();members.forEach((q,i)=>q.gold+=Math.floor(c.gold/members.length)+(i<c.gold%members.length?1:0));c.goldPaid=true;c.message+=' '+c.gold+'Gを分配した。'}save();return true}
 function takeLoot(id,index=0){let c=state.chest,p=hero(id);if(!c?.opened||!p||!team().includes(p)||!able(p)||itemCount(p)>=ITEM_LIMIT||!c.items[index])return false;p.inventory.push(c.items.splice(index,1)[0]);c.message='戦利品を受け取った。';save();return true}
-function chestUI(){let c=state.chest;if(!c)return state.battle?battleUI():exploreUI();show('chest','<section class="panel">'+title(chestKinds[c.kind].name)+'<figure class="chest-art"><img src="./%E6%9D%BE%E6%98%8E%E3%81%AB%E7%85%A7%E3%82%89%E3%81%95%E3%82%8C%E3%81%9F%E5%AE%9D%E7%AE%B1%E3%81%AE%E5%88%87%E3%82%8A%E6%8A%9C%E3%81%8D.png" alt="重厚な木製宝箱" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="chest-fallback" hidden aria-label="宝箱">▣</span></figure><p role="status">'+esc(c.message)+'</p>'+partyPanel()+'<label>調査・解除する冒険者<select id="chestHero">'+team().filter(able).map(p=>'<option value="'+p.id+'">'+esc(p.name)+' ／ '+p.job+'</option>').join('')+'</select></label>'+(!c.opened?'<div class="row"><button id="inspectChest" '+(c.investigated?'disabled':'')+'>罠を調べる（一度のみ）</button><button id="disarmChest" '+(c.disarmTried||c.disarmed||c.triggered||c.investigated&&c.diagnosis===0?'disabled':'')+'>罠を解除する</button></div><label>解除する罠<select id="trapGuess">'+trapNames.map((n,i)=>'<option value="'+i+'" '+(c.diagnosis===i?'selected':'')+'>'+n+'</option>').join('')+'</select></label><button class="primary" id="openChest">宝箱を開ける</button>':'<h3>戦利品</h3><p>空き枠のある冒険者へ自動配分します。</p>')+'<button id="abandonChest">'+(c.opened&&!c.items.length?'探索へ戻る':'宝箱・残りの品を放棄する')+'</button></section>');function refresh(){if(state.battle)battleUI();else if(state.chest)chestUI();else if(view==='chest')exploreUI()}if(!c.opened){$('inspectChest').onclick=()=>{investigateChest(hero($('chestHero').value));refresh()};$('disarmChest').onclick=()=>{disarmChest(hero($('chestHero').value),$('trapGuess').value);refresh()};$('openChest').onclick=()=>{openChest(hero($('chestHero').value));refresh()}}$('abandonChest').onclick=()=>ask('残りの宝箱を放棄して探索へ戻りますか？',()=>{state.chest=null;save();exploreUI()})}
+function chestUI(){let c=state.chest;if(!c)return state.battle?battleUI():exploreUI();show('chest','<section class="panel">'+title(chestKinds[c.kind].name)+'<figure class="chest-art"><img src="./%E6%9D%BE%E6%98%8E%E3%81%AB%E7%85%A7%E3%82%89%E3%81%95%E3%82%8C%E3%81%9F%E5%AE%9D%E7%AE%B1%E3%81%AE%E5%88%87%E3%82%8A%E6%8A%9C%E3%81%8D.png" alt="重厚な木製宝箱" decoding="async" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span class="chest-fallback" hidden aria-label="宝箱">▣</span></figure><p role="status">'+esc(c.message)+'</p>'+partyPanel()+'<label>調査・解除する冒険者<select id="chestHero">'+team().filter(able).map(p=>'<option value="'+p.id+'">'+esc(p.name)+' ／ '+p.job+'</option>').join('')+'</select></label>'+(!c.opened?'<div class="row"><button id="inspectChest" '+(c.investigated?'disabled':'')+'>罠を調べる（一度のみ）</button><button id="disarmChest" '+(c.disarmTried||c.disarmed||c.triggered||c.investigated&&c.diagnosis===0?'disabled':'')+'>罠を解除する</button></div><label>解除する罠<select id="trapGuess">'+trapNames.map((n,i)=>'<option value="'+i+'" '+(c.diagnosis===i?'selected':'')+'>'+n+'</option>').join('')+'</select></label><button class="primary" id="openChest">宝箱を開ける</button>':'<h3>戦利品</h3><p></p>')+'<button id="abandonChest">'+(c.opened&&!c.items.length?'探索へ戻る':'宝箱・残りの品を放棄する')+'</button></section>');function refresh(){if(state.battle)battleUI();else if(state.chest)chestUI();else if(view==='chest')exploreUI()}if(!c.opened){$('inspectChest').onclick=()=>{investigateChest(hero($('chestHero').value));refresh()};$('disarmChest').onclick=()=>{disarmChest(hero($('chestHero').value),$('trapGuess').value);refresh()};$('openChest').onclick=()=>{openChest(hero($('chestHero').value));refresh()}}$('abandonChest').onclick=()=>ask('残りの宝箱を放棄して探索へ戻りますか？',()=>{state.chest=null;save();exploreUI()})}
 function bishopIdentify(p,index){let it=p?.inventory[index];if(!p||!able(p)||p.job!=='司教'||p.identifyFatigue||!it||it.identified!==false)return false;if(chance(limit(.35+p.lv*.025+p.stats[1]*.015,.05,.95))){it.identified=true;it.cursed=!!itemDef(it)?.cursed;R.message=itemName(it)+'と判明した。'}else{p.identifyFatigue=true;if(itemDef(it)?.cursed)setEffect(p,'silence',6);R.message='鑑定に失敗して疲労した。宿泊で再挑戦できます。呪いの品では沈黙することがあります。'}save();return true}
 const oldRestHero=restHero;
 restHero=function(p,stable,random){let result=oldRestHero(p,stable,random);if(result.ok){p.identifyFatigue=false;for(let k of ['sleep','silence','blind','confuse'])delete p.effects[k]}return result};
@@ -458,7 +458,7 @@ function chestContentsHTML(c){if(!c?.opened)return '';let obtained=Array.isArray
 const lootBeforeReceipt=takeLoot;
 takeLoot=function(id,index=0){let c=state.chest,p=hero(id),it=c?.items?.[index],name=it?itemName(it):null;if(!lootBeforeReceipt(id,index))return false;c.receivedLoot??=[];c.receivedLoot.push({name,hero:p.name});save();return true};
 const chestBeforeReveal=chestUI;
-chestUI=function(){chestBeforeReveal();if(view!=='chest'||!state.chest?.opened)return;let panel=app.querySelector('.panel'),art=panel?.querySelector('.chest-art'),heading=panel?.querySelector('h2');if(!panel||!heading)return;let c=state.chest;heading.textContent=chestKinds[c.kind].name+'を開けた！';heading.insertAdjacentHTML('afterend',chestContentsHTML(c));if(art)art.hidden=true;let selector=$('chestHero')?.closest('label');if(selector)selector.hidden=true;let label=Array.from(panel.querySelectorAll('h3')).find(n=>n.textContent==='戦利品');if(label)label.textContent='戦利品の自動配分';for(let [i,it] of c.items.entries()){let select=$('lootHero-'+i);if(!select)continue;let eligible=team().filter(p=>able(p)&&itemCount(p)<ITEM_LIMIT);for(let option of Array.from(select.options))option.disabled=!eligible.some(p=>p.id===+option.value);if(eligible.length)select.value=String(eligible[0].id);let btn=panel.querySelector('[data-loot="'+i+'"]');if(btn)btn.disabled=!eligible.length}let exit=$('abandonChest');if(exit&&!c.items.length)exit.onclick=()=>{state.chest=null;save();exploreUI('宝箱の中身を確認した。')}};
+chestUI=function(){chestBeforeReveal();if(view!=='chest'||!state.chest?.opened)return;let panel=app.querySelector('.panel'),art=panel?.querySelector('.chest-art'),heading=panel?.querySelector('h2');if(!panel||!heading)return;let c=state.chest;heading.textContent=chestKinds[c.kind].name+'を開けた！';heading.insertAdjacentHTML('afterend',chestContentsHTML(c));if(art)art.hidden=true;let selector=$('chestHero')?.closest('label');if(selector)selector.hidden=true;let label=Array.from(panel.querySelectorAll('h3')).find(n=>n.textContent==='戦利品');if(label)label.textContent='戦利品の受け取り';for(let [i,it] of c.items.entries()){let select=$('lootHero-'+i);if(!select)continue;let eligible=team().filter(p=>able(p)&&itemCount(p)<ITEM_LIMIT);for(let option of Array.from(select.options))option.disabled=!eligible.some(p=>p.id===+option.value);if(eligible.length)select.value=String(eligible[0].id);let btn=panel.querySelector('[data-loot="'+i+'"]');if(btn)btn.disabled=!eligible.length}let exit=$('abandonChest');if(exit&&!c.items.length)exit.onclick=()=>{state.chest=null;save();exploreUI('宝箱の中身を確認した。')}};
 
 
 /* Ver.1.53: original procedural BGM, no external assets or requests. */
@@ -1230,7 +1230,7 @@ chestUI=function(){
  const exit=$('abandonChest');if(!exit||!c.items.length)return;
  const section=document.createElement('section');section.className='royal-quest loot-sort238';
  const members=team().filter(p=>able(p)&&!p.stranded),eligible=lootRecipients238();
- section.innerHTML='<h3>戦利品の配分</h3><p>空き枠のある冒険者 '+eligible.length+'人 ／ 残り '+c.items.length+'個</p><p class="muted">戦利品は空き枠のある冒険者に自動配分されます。所持品を整理して空きができると、残りの品も自動で配分します。</p><h3>所持品の整理</h3>'+(!eligible.length?'<p class="gold">受け取り可能な空き枠がありません。整理する冒険者を選んでください。</p>':'')+'<label>整理する冒険者<select data-sort238><option value="">選択してください</option>'+members.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' ／ '+itemCount(p)+' / '+ITEM_LIMIT+'</option>').join('')+'</select></label><div data-sort-items238></div>';
+ section.innerHTML='<h3>戦利品の配分</h3><p>空き枠のある冒険者 '+eligible.length+'人 ／ 残り '+c.items.length+'個</p><p class="muted"></p><h3>所持品の整理</h3>'+(!eligible.length?'<p class="gold">受け取り可能な空き枠がありません。整理する冒険者を選んでください。</p>':'')+'<label>整理する冒険者<select data-sort238><option value="">選択してください</option>'+members.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' ／ '+itemCount(p)+' / '+ITEM_LIMIT+'</option>').join('')+'</select></label><div data-sort-items238></div>';
  exit.before(section);
  const select=section.querySelector('[data-sort238]'),list=section.querySelector('[data-sort-items238]');
  if(members.some(p=>String(p.id)===String(sortingHero238)))select.value=String(sortingHero238);
@@ -1260,14 +1260,8 @@ adventureMenu=function(){
 };
 
 /* Ver.2.40: automatic loot only; Japanese display labels. */
-function autoLoot239(){
- const chest=state.chest;
- if(!chest?.opened||!chest.items?.length||state.battle||saveBlocked||!lootRecipients238().length)return {ok:false,count:0};
- return randomLoot238(true);
-}
-const open239=openChest;
-openChest=function(p){const result=open239(p);if(result)autoLoot239();return result};
-
+/* Ver.2.54: no automatic item distribution. Gold distribution is unchanged. */
+function autoLoot239(){return {ok:false,count:0}}
 
 /* Ver.2.41: stealth and ambush for thief, ninja and bard. */
 const stealthRates241={'盗賊':.80,'忍者':.85,'吟遊詩人':.65};
@@ -1659,5 +1653,36 @@ function showAppraisal252({owner,bishop,it,before,ok,msg,fee,method}){
  const detail=dialog.querySelector('[data-detail252]');if(detail)detail.onclick=()=>{dialog.close();inspectItem246(d.id)};
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
 }
+
+
+/* Ver.2.54 — player chooses the owner of each chest item. */
+function receiveLoot254(c,it,p){
+ if(saveBlocked||(!sandboxMode&&!guard213())||state.chest!==c||!c?.opened||state.battle||!lootRecipients238().includes(p))return false;
+ const index=c.items.indexOf(it);if(index<0)return false;
+ const receipt=c.receivedLoot,message=c.message,inv=p.inventory.slice();
+ c.items.splice(index,1);p.inventory.push(it);
+ c.receivedLoot=[...(receipt||[]),{name:itemName(it),hero:p.name}];
+ c.message=p.name+'が'+itemName(it)+'を受け取りました。';
+ if(!save()){c.items.splice(index,0,it);p.inventory=inv;c.receivedLoot=receipt;c.message=message;return false}return true;
+}
+const chest254=chestUI;
+chestUI=function(){
+ chest254();const c=state.chest,panel=app.querySelector('.chest-panel196')||app.querySelector('.panel');
+ if(view!=='chest'||!c?.opened||!panel)return;
+ const exit=$('abandonChest'),sorting=panel.querySelector('.loot-sort238');if(!exit)return;
+ for(const p of panel.querySelectorAll('p'))if(p.textContent==='')p.hidden=true;
+ const heading=Array.from(panel.querySelectorAll('h3')).find(n=>n.textContent==='戦利品の受け取り');if(heading)heading.hidden=true;
+ if(sorting){const h=sorting.querySelector('h3');if(h)h.hidden=true;const p=sorting.querySelector('p');if(p)p.hidden=true}
+ if(!c.items.length)return;
+ const section=document.createElement('section');section.className='loot-select254';
+ const members=team();
+ section.innerHTML='<h3>アイテムの受け取り <small>残り '+c.items.length+'個</small></h3>'+c.items.map((it,i)=>'<div class="loot-row254"><strong>'+itemButton246(it)+'</strong><div class="loot-action254"><select aria-label="受け取る冒険者" data-owner254="'+i+'"><option value="">冒険者を選択</option>'+members.map(p=>{const free=Math.max(0,ITEM_LIMIT-itemCount(p)),ok=lootRecipients238().includes(p);return '<option value="'+p.id+'" '+(ok?'':'disabled')+'>'+esc(p.name)+' ／ 空き '+free+'個'+(!ok?(free?'（受取不可）':'（満杯）'):'')+'</option>'}).join('')+'</select><button type="button" class="primary" data-receive254="'+i+'" disabled>受け取る</button></div></div>').join('');
+ (sorting||exit).before(section);
+ for(const btn of section.querySelectorAll('[data-receive254]')){
+ const i=Number(btn.dataset.receive254),it=c.items[i],sel=section.querySelector('[data-owner254="'+i+'"]');
+ sel.onchange=()=>{btn.disabled=saveBlocked||!sel.value||!lootRecipients238().includes(hero(sel.value))};
+ btn.onclick=()=>{if(btn.disabled||!sel.value)return;btn.disabled=true;if(receiveLoot254(c,it,hero(sel.value)))chestUI();else{btn.disabled=false;const msg=panel.querySelector('[role="status"]');if(msg)msg.textContent='受け取れませんでした。空き枠と保存状態を確認してください。'}};
+ }
+};
 
 installMusic();boot145();
