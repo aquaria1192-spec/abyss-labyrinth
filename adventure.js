@@ -1707,4 +1707,39 @@ function spellDetail256(id,owner){
 }
 document.addEventListener('click',e=>{const b=e.target.closest?.('[data-spell-detail256]');if(!b)return;e.preventDefault();spellDetail256(b.dataset.spellDetail256,b.dataset.spellOwner256)});
 
+
+/* Ver.2.57 — explicit target picker for camp consumables. */
+function campUseReason257(p,it,q){
+ const d=itemDef(it);
+ if(saveBlocked||state.battle||!team().includes(p)||!able(p)||p.stranded||!it||it.identified===false||!d?.use||!d.scenes?.includes('explore'))return '使用不可';
+ if(!q||!team().includes(q)||q.stranded)return '対象外';
+ if(d.use==='return')return q===p?'':'パーティー全体';
+ if(d.use==='heal'&&(q.hp<=0||['死亡','灰化','ロスト'].includes(q.status)))return '回復不可';
+ if(d.use==='heal'&&q.hp>=q.maxHp)return 'HP満タン';
+ if(d.use==='antidote'&&!q.effects?.poison)return '毒なし';
+ if(d.use==='recovery'&&(q.hp<=0||['死亡','灰化','ロスト'].includes(q.status)))return '回復不可';
+ if(d.use==='recovery'&&q.status==='正常'&&!Object.keys(q.effects||{}).length)return '異常なし';
+ return '';
+}
+function campUse257(p,index){
+ const it=p?.inventory[index],d=itemDef(it);if(!it||!d)return;
+ document.getElementById('campUse257')?.remove();
+ const dialog=document.createElement('dialog');dialog.id='campUse257';dialog.className='camp-use257';
+ const whole=d.use==='return',members=team();let target=whole?p:null;
+ const effect={heal:'HP回復（最大 '+d.power+'）',antidote:'毒解除',recovery:'状態異常回復',return:'迷宮入口へ帰還'}[d.use]||'道具使用';
+ dialog.innerHTML='<h2>'+esc(d.name)+'</h2><p class="gold">'+esc(effect)+'</p><p class="muted">使用者：'+esc(p.name)+'</p>'+(whole?'<h3>対象：パーティー全員</h3>':'<h3>使用する相手を選択</h3><div class="use-targets257">'+members.map(q=>{const reason=campUseReason257(p,it,q),hp=Math.max(0,q.hp),after=Math.min(q.maxHp,hp+(d.power||0));return '<button type="button" data-target257="'+q.id+'" aria-pressed="false" '+(reason?'disabled':'')+'><strong>'+esc(q.name)+'</strong><small>'+esc(q.job)+' Lv.'+q.lv+'</small><span>HP '+hp+' / '+q.maxHp+'</span><progress value="'+hp+'" max="'+Math.max(1,q.maxHp)+'"></progress><span class="use-state257">'+condition(q)+'</span><small>'+esc(reason||(d.use==='heal'?'使用後 HP '+after+' / '+q.maxHp:'使用可能'))+'</small></button>'}).join('')+'</div>')+'<p class="use-preview257" role="status">'+(whole?'パーティー全員で入口へ戻ります。':'')+'</p><div class="row"><button type="button" data-cancel257>キャンセル</button><button type="button" class="primary" data-confirm257 '+(!whole||campUseReason257(p,it,p)?'disabled':'')+'>使用する</button></div>';
+ document.body.append(dialog);const confirm=dialog.querySelector('[data-confirm257]'),preview=dialog.querySelector('.use-preview257');
+ for(const btn of dialog.querySelectorAll('[data-target257]'))btn.onclick=()=>{const q=hero(btn.dataset.target257);if(campUseReason257(p,it,q))return;target=q;for(const b of dialog.querySelectorAll('[data-target257]'))b.setAttribute('aria-pressed',String(b===btn));preview.textContent=q.name+'に'+d.name+'を使用';confirm.disabled=false};
+ dialog.querySelector('[data-cancel257]').onclick=()=>dialog.close();
+ confirm.onclick=()=>{if(confirm.disabled||p.inventory[index]!==it||campUseReason257(p,it,target)||(!sandboxMode&&!guard213())){preview.textContent='使用できません。道具・対象・保存状態を確認してください。';confirm.disabled=true;return}
+ confirm.disabled=true;const hp=target.hp;if(!useItem(p,index,target,'explore')){preview.textContent='使用できませんでした。';return}
+ const saved=save();dialog.close();if(!saved)return;
+ inventoryUI(whole?d.name+'を使用：入口へ帰還しました。':target.name+'に'+d.name+'を使用しました。'+(d.use==='heal'?' HP '+hp+' → '+target.hp:''));
+ app.querySelector('.handoff-result205')?.scrollIntoView({block:'nearest'});
+ };
+ dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
+}
+const inventory257=inventoryUI;
+inventoryUI=function(message=''){inventory257(message);if(view!=='inventory')return;const selector=$('inventoryTarget');if(selector)selector.closest('label').hidden=true;for(const btn of app.querySelectorAll('[data-use]')){const [id,i]=btn.dataset.use.split(':').map(Number),p=hero(id),it=p?.inventory[i];btn.textContent='使用する';btn.disabled=saveBlocked||!p||!able(p)||!!p.stranded;btn.onclick=()=>campUse257(p,i)}};
+
 installMusic();boot145();
