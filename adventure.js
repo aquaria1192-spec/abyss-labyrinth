@@ -26,7 +26,21 @@ function physical(attacker,target,options={}){let a=options.enemy?attacker:itemD
 function logBattle(text){let b=state.battle;b.log.push(text);b.log=b.log.slice(-45)}
 function enemyAlive(e){return e.hp>0&&!['死亡','石化'].includes(e.status)}
 function battleEnemies(){return state.battle.groups.flatMap(g=>g.members).filter(enemyAlive)}
-function makeEncounter(ids){return ids.slice(0,4).map(id=>{let m=enemies.find(e=>e.id===id);let count=encounterCount194(m);return {id:m.id,name:m.name,members:Array.from({length:count},(_,i)=>({...m,uid:m.id+'-'+i+'-'+dice(1e8),hp:m.hp+dice(3),status:'正常',effects:{},buffs:{}}))}})}
+/* Ver.2.53 — six enemies maximum across all encounter groups. */
+const MAX_ENEMIES253=6;
+function encounterAllocation253(desired){
+ const counts=desired.map(()=>1);let remaining=MAX_ENEMIES253-counts.length;
+ // Preserve all groups, then distribute spare slots in randomized order.
+ const order=counts.map((_,i)=>i);
+ for(let i=order.length-1;i>0;i--){const j=dice(i+1);[order[i],order[j]]=[order[j],order[i]]}
+ while(remaining>0){let changed=false;for(const i of order){if(remaining<=0)break;if(counts[i]<desired[i]){counts[i]++;remaining--;changed=true}}if(!changed)break}
+ return counts;
+}
+function makeEncounter(ids){
+ const defs=ids.slice(0,4).map(id=>enemies.find(e=>e.id===id)).filter(Boolean);
+ const counts=encounterAllocation253(defs.map(m=>Math.min(MAX_ENEMIES253,encounterCount194(m))));
+ return defs.map((m,g)=>({id:m.id,name:m.name,members:Array.from({length:counts[g]},(_,i)=>({...m,uid:m.id+'-'+i+'-'+dice(1e8),hp:m.hp+dice(3),status:'正常',effects:{},buffs:{}}))}));
+}
 function startBattle(ids=['slime'],fixed=null){if(state.battle||state.chest||!living().length)return false;state.battle={groups:makeEncounter(ids),fixed,phase:'commands',round:1,commands:{},log:['魔物が現れた。'],floor:state.floor||1,x:dungeonState().x,y:dungeonState().y};save();battleUI();return true}
 function groupOptions(){return state.battle.groups.map((g,i)=>g.members.some(enemyAlive)?'<option value="'+i+'">'+esc(g.name)+' ×'+g.members.filter(enemyAlive).length+'</option>':'').join('')}
 const eliteSprites={graveSkeleton:0,templeMage:1,elderWraith:2};
