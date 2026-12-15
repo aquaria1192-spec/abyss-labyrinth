@@ -1907,4 +1907,42 @@ mazeAction=function(d,act){
 const questExplore261=exploreUI;
 exploreUI=function(message=''){questExplore261(message);if(view!=='explore'||state.floor!==1||ringQuest261().stage!=='active')return;const d=dungeonState(),distance=ringQuestDistance261(d);if(distance>2)return;const log=app.querySelector('.classic-message')||app.querySelector('.maze-message');if(!log)return;const hint=document.createElement('p');hint.className='quest-hint261';hint.textContent=distance===0?'すぐそばで水滴が落ちる音がする。':'壁の向こうから水滴の音がする。';log.append(hint)};
 
+
+/* Ver.2.62 — tavern quest board, one-time rewards, persistent progress. */
+const quests262=[
+ {id:'rats',name:'地下牢の害獣退治',npc:'宿屋の主人',floor:1,kind:'hunt',enemy:'rat',goal:6,gold:300,story:'地下牢の大ネズミが物資を荒らしている。6体退治してくれ。',task:'地下1階で大ネズミを6体討伐'},
+ {id:'bones',name:'墓守の最後の祈り',npc:'寺院の司祭',floor:2,kind:'hunt',enemy:'wraith',goal:4,gold:900,story:'墓地をさまよう亡霊を4体鎮めてほしい。',task:'地下2階で亡霊を4体討伐'},
+ {id:'survey',name:'地底の測量記録',npc:'王国の測量士',floor:3,kind:'survey',goal:24,gold:1500,story:'神殿の通路を調べ、24マス分の測量記録を持ち帰ってくれ。',task:'地下3階で24マスを踏破（重複なし）'},
+ {id:'medicine',name:'旅人の薬箱',npc:'旅の薬師',floor:1,kind:'delivery',item:'potion',goal:3,gold:220,story:'負傷した旅人のため、回復薬を3個譲ってほしい。',task:'鑑定済みの回復薬を3個届ける'},
+ {id:'crystal',name:'水晶洞窟の護衛依頼',npc:'鉱石商人',floor:4,kind:'hunt',enemy:'deep4_1',goal:6,gold:3200,story:'洞窟蜘蛛が採掘隊を襲っている。6体を討伐してほしい。',task:'地下4階で洞窟蜘蛛を6体討伐'},
+ {id:'embers',name:'灼熱の迷宮調査',npc:'魔術師ギルド',floor:6,kind:'survey',goal:36,gold:6500,story:'溶岩迷宮の安全な通路を記録してほしい。36マス分の踏査を頼む。',task:'地下6階で36マスを踏破（重複なし）'},
+ {id:'lastWatch',name:'終末の番人',npc:'王国の騎士',floor:10,kind:'hunt',enemy:'deep10_0',goal:8,gold:14000,story:'深淵の騎士を8体退け、最後の遠征隊の道を開いてほしい。',task:'地下10階で深淵の騎士を8体討伐'}
+];
+function questState262(q){return state.sideQuests262?.[q.id]||{stage:'available',count:0}}
+function deliveryItems262(q){return team().filter(p=>able(p)&&!p.stranded).flatMap(p=>p.inventory.filter(it=>it.id===q.item&&it.identified!==false&&!it.cursed).map(it=>({p,it})))}
+function progress262(q){const a=questState262(q);return a.stage==='done'?q.goal:q.kind==='delivery'?Math.min(q.goal,deliveryItems262(q).length):q.kind==='survey'?Math.min(q.goal,(a.cells||[]).length):Math.min(q.goal,a.count||0)}
+function questReady262(q){return questState262(q).stage==='active'&&progress262(q)>=q.goal}
+function questBoard262(message=''){
+ const stage=ringQuest261().stage,unlocked=state.story?.unlocked||1;
+ show('tavernQuest261','<section class="panel quest261">'+title('冒険者の依頼')+'<p role="status">'+esc(message)+'</p><div class="quest-board262"><article class="quest-card262"><div class="quest-meta262">地下1階 ／ 探索</div><h3>'+ringQuestTitle261+'</h3><p class="quest-stage261">'+({available:'未受注',active:'探索中',found:'報告可能',done:'完了'}[stage]||'未受注')+'</p><button type="button" data-ring262>依頼詳細</button></article>'+quests262.map(q=>{const a=questState262(q),locked=q.floor>unlocked,ready=questReady262(q);return '<article class="quest-card262"><div class="quest-meta262">地下'+q.floor+'階 ／ '+({hunt:'討伐',survey:'探索',delivery:'納品'}[q.kind])+'</div><h3>'+esc(q.name)+'</h3><p class="quest-stage261">'+(a.stage==='done'?'完了':ready?'報告可能':a.stage==='active'?'進行中':locked?'未解放':'未受注')+'</p><p>'+esc(q.task)+'</p>'+(a.stage==='active'?'<progress max="'+q.goal+'" value="'+progress262(q)+'"></progress><small>'+progress262(q)+' / '+q.goal+'</small>':'')+'<p class="gold">報酬 '+q.gold.toLocaleString('ja-JP')+' G</p><button type="button" data-quest262="'+q.id+'">依頼詳細</button></article>'}).join('')+'</div><button id="boardBack262">← 酒場へ戻る</button></section>');
+ $('boardBack262').onclick=tavern;app.querySelector('[data-ring262]').onclick=()=>ringQuestUI261();for(const b of app.querySelectorAll('[data-quest262]'))b.onclick=()=>questDetail262(quests262.find(q=>q.id===b.dataset.quest262));
+}
+function questDetail262(q,message=''){
+ if(!q)return;const a=questState262(q),ready=questReady262(q),locked=q.floor>(state.story?.unlocked||1);
+ show('tavernQuest261','<section class="panel quest261">'+title(esc(q.name))+'<p class="quest-stage261">'+(a.stage==='done'?'完了':ready?'報告可能':a.stage==='active'?'進行中':locked?'未解放':'未受注')+'</p><p role="status">'+esc(message)+'</p><div class="royal-quest"><strong>'+esc(q.npc)+'</strong><p>'+esc(q.story)+'</p></div><p>'+esc(q.task)+'</p><p>期限なし ／ 報酬 '+q.gold.toLocaleString('ja-JP')+' G（街の預かり金）</p>'+(a.stage==='active'?'<progress max="'+q.goal+'" value="'+progress262(q)+'"></progress><p>'+progress262(q)+' / '+q.goal+'</p>':'')+(a.stage==='done'?'<p>報酬受取済み</p>':a.stage==='available'?'<button id="questAccept262" class="primary" '+(locked||saveBlocked?'disabled':'')+'>依頼を受ける</button>':'<button id="questClaim262" class="primary" '+(!ready||saveBlocked?'disabled':'')+'>報告・報酬を受け取る</button>')+'<button id="questBack262">← 依頼一覧へ</button></section>');
+ $('questBack262').onclick=()=>questBoard262();
+ const accept=$('questAccept262');if(accept)accept.onclick=()=>{if(questState262(q).stage!=='available'||q.floor>(state.story?.unlocked||1))return;const tx=atomic260(()=>{state.sideQuests262??={};state.sideQuests262[q.id]={stage:'active',count:0,cells:[]};return true});if(!saveBlocked)questDetail262(q,tx.ok?'依頼を受けました。':'保存失敗：再試行してください。')};
+ const claim=$('questClaim262');if(claim)claim.onclick=()=>{if(!questReady262(q))return;const tx=atomic260(()=>{if(q.kind==='delivery'){const items=deliveryItems262(q).slice(0,q.goal);if(items.length!==q.goal)return false;for(const {p,it} of items){const i=p.inventory.indexOf(it);if(i<0)return false;p.inventory.splice(i,1)}}state.gold=(state.gold||0)+q.gold;state.sideQuests262[q.id].stage='done';return true});if(!saveBlocked)questDetail262(q,tx.ok?'依頼完了！ 報酬を街の預かり金に追加しました。':'保存失敗：再試行してください。')};
+}
+const oldQuestRing262=ringQuestUI261;
+ringQuestUI261=function(message=''){oldQuestRing262(message);const back=$('questBack261');if(back){back.textContent='← 依頼一覧へ';back.onclick=()=>questBoard262()}};
+const tavern262=tavern;
+tavern=function(){tavern262();if(view!=='tavern')return;const btn=Array.from(app.querySelectorAll('button')).find(b=>b.textContent.startsWith('冒険者の依頼'));if(btn){const ready=quests262.filter(questReady262).length+(ringQuest261().stage==='found'?1:0);btn.textContent='冒険者の依頼'+(ready?'（報告 '+ready+'件）':'');btn.onclick=()=>questBoard262()}};
+const finish262=finishBattle;
+finishBattle=function(){const b=state.battle;if(b&&!b.rewarded&&!/^testBoss/.test(b.fixed||'')){for(const q of quests262){const a=questState262(q);if(a.stage!=='active'||q.kind!=='hunt'||q.floor!==(b.floor||state.floor))continue;const n=b.groups.flatMap(g=>g.members).filter(e=>e.id===q.enemy&&!enemyAlive(e)).length;a.count=Math.min(q.goal,(a.count||0)+n)}}return finish262()};
+const move262=afterMove;
+afterMove=function(d,before){if(d.steps!==before){for(const q of quests262){const a=questState262(q);if(a.stage!=='active'||q.kind!=='survey'||q.floor!==state.floor)continue;a.cells??=[];const k=cellKey(d.x,d.y);if(a.cells.length<q.goal&&!a.cells.includes(k))a.cells.push(k)}}return move262(d,before)};
+const camp262=adventureMenu;
+adventureMenu=function(){camp262();if(view!=='menu')return;const active=quests262.filter(q=>questState262(q).stage==='active');if(!active.length)return;const tabs=app.querySelector('.camp-tabs192');if(!tabs)return;const section=document.createElement('details');section.className='quest-progress262';section.innerHTML='<summary>進行中の依頼（'+active.length+'件）</summary>'+active.map(q=>'<p>'+esc(q.name)+'：'+progress262(q)+' / '+q.goal+(questReady262(q)?'　報告可能':'')+'</p>').join('');tabs.before(section)};
+
 installMusic();boot145();
