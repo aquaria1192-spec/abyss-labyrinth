@@ -1567,7 +1567,7 @@ const trainingPlace248=trainingLocation248();
 const fixed248=fixedAt;
 fixedAt=function(d){if((state.floor||1)===1&&d.x===trainingPlace248.x&&d.y===trainingPlace248.y)return {id:'trainingGhost248',enemies:['trainingGhost248'],respawn:'repeat'};return fixed248(d)};
 const explore248=exploreUI;
-exploreUI=function(){explore248();if(view!=='explore'||state.floor!==1)return;const d=dungeonState(),panel=app.querySelector('.panel');if(!panel)return;const note=document.createElement('p');note.className='gold';note.textContent='修練の亡霊：座標 '+(trainingPlace248.x+1)+','+(trainingPlace248.y+1)+'（再訪で復活・経験値600）';panel.appendChild(note)};
+exploreUI=function(){explore248.apply(this,arguments);if(view!=='explore'||state.floor!==1)return;const d=dungeonState(),panel=app.querySelector('.panel');if(!panel)return;const note=document.createElement('p');note.className='gold';note.textContent='修練の亡霊：座標 '+(trainingPlace248.x+1)+','+(trainingPlace248.y+1)+'（再訪で復活・経験値600）';panel.appendChild(note)};
 const map248=mazeMap;
 mazeMap=function(d){const html=map248(d);if((state.floor||1)!==1||!d.seen.includes(cellKey(trainingPlace248.x,trainingPlace248.y)))return html;return html.replace('</svg>','<circle cx="'+(trainingPlace248.x*10+5)+'" cy="'+(trainingPlace248.y*10+5)+'" r="3" fill="#bd83ed"><title>不滅の亡霊（修練）</title></circle></svg>')};
 
@@ -1944,5 +1944,71 @@ const move262=afterMove;
 afterMove=function(d,before){if(d.steps!==before){for(const q of quests262){const a=questState262(q);if(a.stage!=='active'||q.kind!=='survey'||q.floor!==state.floor)continue;a.cells??=[];const k=cellKey(d.x,d.y);if(a.cells.length<q.goal&&!a.cells.includes(k))a.cells.push(k)}}return move262(d,before)};
 const camp262=adventureMenu;
 adventureMenu=function(){camp262();if(view!=='menu')return;const active=quests262.filter(q=>questState262(q).stage==='active');if(!active.length)return;const tabs=app.querySelector('.camp-tabs192');if(!tabs)return;const section=document.createElement('details');section.className='quest-progress262';section.innerHTML='<summary>進行中の依頼（'+active.length+'件）</summary>'+active.map(q=>'<p>'+esc(q.name)+'：'+progress262(q)+' / '+q.goal+(questReady262(q)?'　報告可能':'')+'</p>').join('');tabs.before(section)};
+
+
+/* Ver.2.63 — story quests, search events, choice and optional guardian. */
+const storyQuests263=[
+ {id:'ringRumor',name:'墓所に眠る形見',npc:'老冒険者',floor:2,kind:'secret',goal:1,gold:1200,need:'ring',story:'指輪を見つけてくれた君たちなら、地下2階の古い墓所の秘密も解けるだろう。亡霊が守る場所で、かつての仲間の記録を探してほしい。',task:'墓地の隠された宝の守護者を倒し、その場所を探索する'},
+ {id:'lost',name:'消えた冒険者',npc:'心配する仲間',floor:2,kind:'event',goal:1,gold:1400,story:'地下2階で仲間が消息を絶った。壁際に残した印を探して、救出してほしい。',task:'地下2階の手掛かりを追って冒険者を救出'},
+ {id:'curse',name:'呪われた剣',npc:'寺院の司祭',floor:2,kind:'event',goal:1,gold:1600,story:'地下2階の墓所に剣の呪いの由来を記した石板がある。真相を確かめてほしい。',task:'地下2階で石板を調べ、呪いの由来を解明'},
+ {id:'smith',name:'伝説の鍛冶師',npc:'旅の鍛冶師',floor:4,kind:'craft',goal:3,gold:0,story:'地下4階の洞窟蜘蛛が守る水晶を3つ集めてくれ。特別な剣を鍛えよう。',task:'洞窟蜘蛛を3体討伐して水晶素材を集める',reward:'水晶の誓剣'},
+ {id:'sealed',name:'封印された魔物',npc:'封印の研究者',floor:5,kind:'guardian',goal:1,gold:4500,story:'地下5階に封印の痕跡がある。調べると古い守護者が現れるだろう。',task:'地下5階で封印を調べ、隠し守護者を討伐'},
+ {id:'kingdom',name:'古代王国の秘密',npc:'王国の歴史家',floor:3,kind:'chain',goal:3,gold:5000,need:'curse',story:'石板の記録を解読するには、地下3・4・5階の碑文を順番に調べる必要がある。',task:'地下3階→4階→5階の碑文を順番に調査'},
+ {id:'promise',name:'亡き友との約束',npc:'老冒険者',floor:2,kind:'choice',goal:1,gold:1000,need:'ringRumor',story:'見つかった記録には亡き友の願いが書かれていた。形見を寺院に奉納するか、次の冒険者に託すか、君たちに決めてほしい。',task:'形見の行方を選ぶ',reward:'奉納：1,000 G／継承：友誓の護符'}
+];
+const questGear263=[
+ {id:'questCrystalSword263',name:'水晶の誓剣',type:'武器',slot:'weapon',power:22,range:1,hit:5,attacks:1,element:'光',price:1200,jobs:'戦士 侍 君主 暗黒騎士 忍者',hands:1,stock:0,rarity:3,floor:99,signature200:true,special244:{bonusRate:.08}},
+ {id:'questPromiseCharm263',name:'友誓の護符',type:'装飾品',slot:'accessory',power:2,price:600,jobs:'*',stock:0,rarity:2,floor:99,signature200:true,special244:{magicResist:.08}}
+];shopItems.push(...questGear263);
+enemies.push({id:'sealedGuardian263',name:'封印の守護者',floor:5,hp:340,power:21,ac:1,speed:14,xp:2800,gold:700,sprite:15,max:1,weight:0,boss:true,pattern:'heavy',resist:{光:1.3,sleep:.15,paralysis:.15},quest263:true});
+/* Existing random encounter filters exclude bosses. */
+function questUnlocked263(q){return q.floor<=(state.story?.unlocked||1)&&(!q.need||(q.need==='ring'?ringQuest261().stage==='done':questState262({id:q.need}).stage==='done'))}
+function questNeighbors263(f,x,y){const m=maps[f];return directions.map(([dx,dy])=>[x+dx,y+dy]).filter(([a,b])=>{const k=edgeKey184(x,y,a,b);return ['.','E','D','T','K'].includes(m[b]?.[a])&&!walls236[f]?.has(k)&&!oneWay184[f]?.[k]&&!edges184[f].some(e=>edgeKey184(...e)===k&&['S','L'].includes(m[e[1]]?.[e[0]]))&&!features184[f]?.[cellKey(a,b)]})}
+const spots263={};
+function chooseSpot263(f,desired){
+ const reserved=new Set(['1,1','17,17','7,7','13,9','5,9','11,11','17,5','5,17',...(rooms180[f]||[]).map(r=>cellKey(r.x,r.y)),...Object.values(spots263).filter(p=>p?.f===f).map(p=>cellKey(p.x,p.y))]);
+ const queue=[[1,1,0]],seen=new Set(['1,1']),choices=[];
+ for(let i=0;i<queue.length;i++){const [x,y,dist]=queue[i],k=cellKey(x,y),neighbors=questNeighbors263(f,x,y);if(dist>=4&&maps[f][y][x]==='.'&&!reserved.has(k))choices.push({f,x,y,dist,degree:neighbors.length});for(const [a,b] of neighbors){const n=cellKey(a,b);if(!seen.has(n)){seen.add(n);queue.push([a,b,dist+1])}}}
+ choices.sort((a,b)=>Math.abs(a.dist-desired)-Math.abs(b.dist-desired)||a.degree-b.degree||a.y-b.y||a.x-b.x);return choices[0]||null;
+}
+for(const [key,f,dist] of [['lost',2,12],['curse',2,22],['sealed',5,24],['kingdom0',3,12],['kingdom1',4,20],['kingdom2',5,32]])spots263[key]=chooseSpot263(f,dist);
+function storySpot263(q){const a=questState262(q);return spots263[q.kind==='chain'?q.id+(a.count||0):q.id]}
+function storyReady263(q){return questState262(q).stage==='active'&&(q.kind==='choice'||progress262(q)>=q.goal)}
+function storyStatus263(q){const a=questState262(q);return a.stage==='done'?'完了':storyReady263(q)?'報告可能':a.stage==='active'?'進行中':questUnlocked263(q)?'未受注':'未解放'}
+const ready262old263=questReady262;
+questReady262=function(q){return storyQuests263.includes(q)?storyReady263(q):ready262old263(q)};
+function storyCard263(q){const a=questState262(q);return '<article class="quest-card262"><div class="quest-meta262">地下'+q.floor+'階 ／ '+({secret:'連続探索',event:'地点イベント',craft:'製作',guardian:'隠しボス',chain:'連続調査',choice:'選択'}[q.kind])+'</div><h3>'+esc(q.name)+'</h3><p class="quest-stage261">'+storyStatus263(q)+'</p><p>'+esc(q.task)+'</p>'+(a.stage==='active'&&q.kind!=='choice'?'<progress max="'+q.goal+'" value="'+progress262(q)+'"></progress><small>'+progress262(q)+' / '+q.goal+'</small>':'')+'<p class="gold">報酬 '+esc(q.reward||q.gold.toLocaleString('ja-JP')+' G')+'</p><button type="button" data-story263="'+q.id+'">依頼詳細</button></article>'}
+const board263=questBoard262;
+questBoard262=function(message=''){board263(message);const grid=app.querySelector('.quest-board262');if(!grid)return;grid.insertAdjacentHTML('beforeend',storyQuests263.map(storyCard263).join(''));for(const b of grid.querySelectorAll('[data-story263]'))b.onclick=()=>storyDetail263(storyQuests263.find(q=>q.id===b.dataset.story263))};
+function storyDetail263(q,message=''){
+ if(!q)return;const a=questState262(q),ready=storyReady263(q),locked=!questUnlocked263(q),gear=q.kind==='craft'||q.kind==='choice';
+ let content='<p class="quest-stage261">'+storyStatus263(q)+'</p><p role="status">'+esc(message)+'</p><div class="royal-quest"><strong>'+esc(q.npc)+'</strong><p>'+esc(q.story)+'</p></div><p>'+esc(q.task)+'</p><p>期限なし ／ 報酬 '+esc(q.reward||q.gold.toLocaleString('ja-JP')+' G')+'</p>';
+ if(a.stage==='available')content+=(locked?'<p>先行依頼の完了または対象階の解放が必要です。</p>':'')+'<button id="storyAccept263" class="primary" '+(locked||saveBlocked?'disabled':'')+'>依頼を受ける</button>';
+ else if(a.stage==='done')content+='<p>報酬受取済み'+(a.choice?' ／ '+(a.choice==='offer'?'寺院に奉納した':'次の冒険者に託した'):'')+'</p>';
+ else{if(q.kind!=='choice')content+='<p>進行 '+progress262(q)+' / '+q.goal+'</p>';if(q.kind==='chain'&&!ready)content+='<p>次の調査：地下'+(3+(a.count||0))+'階</p>';if(q.kind==='secret'&&!ready)content+='<p>墓所の守護者を倒した場所で「探索」。既に討伐済みでも調査できます。</p>';if(q.kind==='choice')content+='<label>形見の行方<select id="storyChoice263"><option value="offer">寺院へ奉納（1,000 G）</option><option value="inherit">冒険者へ託す（友誓の護符）</option></select></label>';if(gear)content+='<label id="storyOwnerLabel263" '+(q.kind==='choice'?'hidden':'')+'>装備品を受け取る冒険者<select id="storyOwner263"><option value="">選択してください</option>'+questRecipients261().map(p=>'<option value="'+p.id+'">'+esc(p.name)+' ／ 空き '+(ITEM_LIMIT-itemCount(p))+'個</option>').join('')+'</select></label>';content+='<button class="primary" id="storyClaim263" '+(!ready||saveBlocked?'disabled':'')+'>報告・報酬を受け取る</button>'}
+ show('tavernQuest261','<section class="panel quest261">'+title(esc(q.name))+content+'<button id="storyBack263">← 依頼一覧へ</button></section>');$('storyBack263').onclick=()=>questBoard262();
+ const accept=$('storyAccept263');if(accept)accept.onclick=()=>{if(!questUnlocked263(q)||questState262(q).stage!=='available')return;const tx=atomic260(()=>{state.sideQuests262??={};state.sideQuests262[q.id]={stage:'active',count:0};return true});if(!saveBlocked)storyDetail263(q,tx.ok?'依頼を受けました。':'保存失敗：再試行してください。')};
+ const claim=$('storyClaim263'),choice=$('storyChoice263'),owner=$('storyOwner263');if(claim){const needsGear=()=>q.kind==='craft'||choice?.value==='inherit';const refresh=()=>{const label=$('storyOwnerLabel263');if(label)label.hidden=!needsGear();claim.disabled=saveBlocked||!storyReady263(q)||needsGear()&&!owner?.value};if(choice)choice.onchange=refresh;if(owner)owner.onchange=refresh;refresh();claim.onclick=()=>{if(!storyReady263(q))return;const select=choice?.value||null,p=needsGear()?hero(owner.value):null;if(needsGear()&&!questRecipients261().includes(p))return;const tx=atomic260(()=>{if(needsGear())p.inventory.push({id:q.kind==='craft'?'questCrystalSword263':'questPromiseCharm263',identified:true,cursed:false});else state.gold=(state.gold||0)+q.gold;const a=state.sideQuests262[q.id];a.stage='done';if(select)a.choice=select;return true});if(!saveBlocked)storyDetail263(q,tx.ok?'依頼完了！ 報酬を受け取りました。':'保存失敗：再試行してください。')}};
+}
+const search263=mazeAction;
+mazeAction=function(d,act){
+ if(act!=='search'||state.battle||state.chest)return search263(d,act);
+ for(const q of storyQuests263){const a=questState262(q);if(a.stage!=='active'||storyReady263(q))continue;
+ if(q.kind==='secret'&&state.floor===2&&d.x===11&&d.y===11&&(state.story.secretChest||state.defeated.secretGuardian2)){const tx=atomic260(()=>{a.count=1;return true});return tx.ok?'墓所の奥で亡き冒険者の記録を発見した。酒場へ届けよう。':'保存失敗：再探索してください。'}
+ const spot=storySpot263(q);if(!spot||spot.f!==state.floor||spot.x!==d.x||spot.y!==d.y)continue;
+ if(q.kind==='guardian'){startBattle(['sealedGuardian263'],'questGuardian263');return '封印の守護者が現れた！'}
+ const tx=atomic260(()=>{a.count=Math.min(q.goal,(a.count||0)+1);return true});
+ return tx.ok?(q.id==='lost'?'行方不明の冒険者を救出した。街へ送り届けよう。':q.id==='curse'?'石板から呪いの由来を読み取った。':a.count>=q.goal?'最後の碑文を記録した。酒場へ報告しよう。':'碑文を記録した。次の階を調べよう。'):'保存失敗：再探索してください。';
+ }return search263(d,act)
+};
+const finish263=finishBattle;
+finishBattle=function(){const b=state.battle;if(b&&!b.rewarded){const q=storyQuests263.find(q=>q.id==='smith'),a=questState262(q);if(a.stage==='active'&&b.floor===4)a.count=Math.min(q.goal,(a.count||0)+b.groups.flatMap(g=>g.members).filter(e=>e.id==='deep4_1'&&!enemyAlive(e)).length);const sealed=questState262({id:'sealed'});if(sealed.stage==='active'&&b.fixed==='questGuardian263')sealed.count=1}return finish263()};
+const explore263=exploreUI;
+exploreUI=function(message=''){explore263(message);if(view!=='explore')return;const d=dungeonState(),hints=[];for(const q of storyQuests263){if(questState262(q).stage!=='active'||storyReady263(q))continue;const spot=q.kind==='secret'?{f:2,x:11,y:11}:storySpot263(q);if(spot?.f!==state.floor)continue;const distance=Math.abs(spot.x-d.x)+Math.abs(spot.y-d.y);if(distance<=2)hints.push(q.kind==='secret'?'古い墓所の気配がする。':q.id==='lost'?'壁際に冒険者の印が見える。':q.kind==='guardian'?'封印の気配を感じる。':'古い碑文の痕跡がある。')}
+ if(hints.length){const log=app.querySelector('.classic-message')||app.querySelector('.maze-message')||app.querySelector('.panel');if(log){const note=document.createElement('div');note.className='quest-hint261';note.textContent=hints.join(' ／ ');log.append(note)}}};
+const tavern263=tavern;
+tavern=function(){tavern263();if(view!=='tavern')return;const btn=Array.from(app.querySelectorAll('button')).find(b=>b.textContent.startsWith('冒険者の依頼'));if(btn){const n=quests262.filter(questReady262).length+storyQuests263.filter(storyReady263).length+(ringQuest261().stage==='found'?1:0);btn.textContent='冒険者の依頼'+(n?'（報告 '+n+'件）':'')}};
+const camp263=adventureMenu;
+adventureMenu=function(){camp263();if(view!=='menu')return;const active=storyQuests263.filter(q=>questState262(q).stage==='active');if(!active.length&&ringQuest261().stage!=='active'&&ringQuest261().stage!=='found')return;const tabs=app.querySelector('.camp-tabs192');if(!tabs)return;const section=app.querySelector('.quest-progress262')||document.createElement('details');section.className='quest-progress262';if(!section.isConnected){section.innerHTML='<summary>進行中の依頼</summary>';tabs.before(section)}else section.querySelector('summary').textContent='進行中の依頼';section.insertAdjacentHTML('beforeend',active.map(q=>'<p>'+esc(q.name)+'：'+(storyReady263(q)?'報告可能':progress262(q)+' / '+q.goal)+'</p>').join('')+(['active','found'].includes(ringQuest261().stage)?'<p>'+ringQuestTitle261+'：'+(ringQuest261().stage==='found'?'報告可能':'探索中')+'</p>':''))};
 
 installMusic();boot145();
