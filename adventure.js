@@ -294,7 +294,7 @@ mazeAction=function(d,act){if(act==='search'&&state.floor===2&&d.x===5&&d.y===9&
 function puzzleUI(message=''){show('puzzle','<section class="panel">'+title('墓地の碑文')+'<p>「夜を退け、死者を安らげるもの。炎でも影でもなく、朝とともに訪れる。」</p><p>'+esc(message)+'</p><label>碑文に捧げる言葉<select id="puzzleWord"><option>影</option><option>光</option><option>炎</option></select></label><button id="solvePuzzle">言葉を告げる</button><button id="leavePuzzle">探索へ戻る</button></section>');$('solvePuzzle').onclick=()=>{if($('puzzleWord').value==='光'){state.story.puzzle=true;save();exploreUI('碑文が輝き、王の結界が解けた。')}else puzzleUI('碑文は静かなままだ。')};$('leavePuzzle').onclick=()=>exploreUI()}
 // Exploration presentation now names the actual floor and all return walking uses real moves.
 const exploreBeforeFloors=exploreUI;
-exploreUI=function(message=''){if(view==='puzzle'&&R.puzzlePending)return;exploreBeforeFloors(message||R.message||'');R.message='';if(view!=='explore')return;let d=dungeonState(),h=app.querySelector('h2');if(h)h.textContent='地下'+state.floor+'階・'+floorNames[state.floor];app.querySelectorAll('p').forEach(n=>{if(n.textContent.startsWith('地下1階 ／ 古びた鍵'))n.textContent='地下'+state.floor+'階 ／ 古びた鍵：'+(d.key?'所持':'未取得');if(n.textContent.includes('戦闘・地下2階'))n.textContent='探索・戦闘・宝箱は自動保存されます。';if(n.textContent.includes('帰還ハシゴ：')&&state.floor>1)n.textContent='上り階段：座標2,2 ／ 下り階段：座標18,18。'});let summary=app.querySelector('p.gold');if(summary)summary.textContent='地下'+state.floor+'階 ｜ '+directionNames[d.dir]+' ｜ '+(d.x+1)+','+(d.y+1)+' ｜ 歩数 '+d.steps;let status=app.querySelector('.party-status'),controls=app.querySelector('.maze-controls');if(status&&controls)controls.before(status);if(typeof matchMedia==='function'&&matchMedia('(max-width:600px)').matches){let map=app.querySelector('details');if(map)map.open=false}let ret=$('returnTown');ret.textContent=tile(d.x,d.y)==='E'?(state.floor===1?'↑ ハシゴを登って街へ戻る':'↑ 上の階へ戻る'):'この階の入口へ自動移動';ret.onclick=()=>{if(tile(d.x,d.y)==='E'){if(state.floor===1){ask('街へ戻りますか？',()=>{d.active=false;save();town()})}else{changeFloor(state.floor-1,false);exploreUI('上の階へ戻った。')}return}let route=returnRoute(d);if(route===null)return exploreUI('入口までの探索済み経路がありません。');ask('探索済み経路を1歩ずつ移動します。途中で敵と遭遇すると中断します。',()=>{state.autoRoute=route;walkRoute()})};if(tile(d.x,d.y)==='T'){let section=document.createElement('section');section.className='panel';let completed=state.story.reports[state.floor];section.innerHTML=state.floor<10?'<p>▼ 地下'+(state.floor+1)+'階への階段</p><button id="descendFloor" '+(!completed?'disabled':'')+'>'+(completed?'下の階へ進む':'ボスを倒し、国王への報告が必要です')+'</button>':'<p>深淵の玉座。最終ボスを討ち、王城で最後の報告をしてください。</p>';app.appendChild(section);if($('descendFloor'))$('descendFloor').onclick=()=>{changeFloor(state.floor+1);exploreUI('新たな階層へ降りた。')}}};
+exploreUI=function(message=''){if(view==='puzzle'&&R.puzzlePending)return;exploreBeforeFloors(message||R.message||'');R.message='';if(view!=='explore')return;let d=dungeonState(),h=app.querySelector('h2');if(h)h.textContent='地下'+state.floor+'階・'+floorNames[state.floor];app.querySelectorAll('p').forEach(n=>{if(n.textContent.startsWith('地下1階 ／ 古びた鍵'))n.textContent='地下'+state.floor+'階 ／ 古びた鍵：'+(d.key?'所持':'未取得');if(n.textContent.includes('戦闘・地下2階'))n.textContent='探索・戦闘・宝箱は自動保存されます。';if(n.textContent.includes('帰還ハシゴ：')&&state.floor>1)n.textContent='上り階段：座標2,2 ／ 下り階段：座標18,18。'});let summary=app.querySelector('p.gold');if(summary)summary.textContent='地下'+state.floor+'階 ｜ '+directionNames[d.dir]+' ｜ '+(d.x+1)+','+(d.y+1)+' ｜ 歩数 '+d.steps;let status=app.querySelector('.party-status'),controls=app.querySelector('.maze-controls');if(status&&controls)controls.before(status);if(typeof matchMedia==='function'&&matchMedia('(max-width:600px)').matches){let map=app.querySelector('details');if(map)map.open=false}let ret=$('returnTown');ret.textContent=tile(d.x,d.y)==='E'?(state.floor===1?'↑ ハシゴを登って街へ戻る':'↑ 上の階へ戻る'):'この階の入口へ自動移動';ret.onclick=()=>{if(tile(d.x,d.y)==='E'){if(state.floor===1){ask('街へ戻りますか？',()=>{d.active=false;save();town()})}else{changeFloor(state.floor-1,false);exploreUI('上の階へ戻った。')}return}let route=returnRoute(d);if(route===null)return exploreUI('入口までの探索済み経路がありません。');ask('入口まで'+route.length+'歩。途中で敵と遭遇する可能性があります。自動帰還しますか？',()=>{state.autoRoute=route;walkRoute()})};if(tile(d.x,d.y)==='T'){let section=document.createElement('section');section.className='panel';let completed=state.story.reports[state.floor];section.innerHTML=state.floor<10?'<p>▼ 地下'+(state.floor+1)+'階への階段</p><button id="descendFloor" '+(!completed?'disabled':'')+'>'+(completed?'下の階へ進む':'ボスを倒し、国王への報告が必要です')+'</button>':'<p>深淵の玉座。最終ボスを討ち、王城で最後の報告をしてください。</p>';app.appendChild(section);if($('descendFloor'))$('descendFloor').onclick=()=>{changeFloor(state.floor+1);exploreUI('新たな階層へ降りた。')}}};
 function walkRoute(){if(!state.autoRoute||view!=='explore')return;if(!state.autoRoute.length){state.autoRoute=null;save();exploreUI('入口に到着した。');return}if(state.battle||state.chest||!partyReady()){state.autoRoute=null;save();return}let d=dungeonState(),[x,y]=state.autoRoute.shift().split(',').map(Number),dir=directions.findIndex(([dx,dy])=>d.x+dx===x&&d.y+dy===y);if(dir<0||!edgeAllowed(d,d.x,d.y,x,y)){state.autoRoute=null;save();exploreUI('経路を通れなくなったため自動移動を中断した。');return}d.dir=dir;let before=d.steps;actionBeforePuzzle(d,'forward');delete R.pendingMove;afterMove(d,before);if(state.battle||state.chest||!d.active||view!=='explore'){state.autoRoute=null;save();return}save();exploreUI();if(state.autoRoute){let route=state.autoRoute;setTimeout(()=>{if(state.autoRoute===route&&view==='explore')walkRoute()},340)}}
 const startBeforeRoute=startBattle;
 startBattle=function(ids,fixed){state.autoRoute=null;return startBeforeRoute(ids,fixed)};
@@ -1732,8 +1732,7 @@ function campUse257(p,index,quick=false){
  for(const btn of dialog.querySelectorAll('[data-target257]'))btn.onclick=()=>{const q=hero(btn.dataset.target257);if(campUseReason257(p,it,q))return;target=q;for(const b of dialog.querySelectorAll('[data-target257]'))b.setAttribute('aria-pressed',String(b===btn));preview.textContent=q.name+'に'+d.name+'を使用';confirm.disabled=false};
  dialog.querySelector('[data-cancel257]').onclick=()=>dialog.close();
  confirm.onclick=()=>{if(confirm.disabled||p.inventory[index]!==it||campUseReason257(p,it,target)||(!sandboxMode&&!guard213())){preview.textContent='使用できません。道具・対象・保存状態を確認してください。';confirm.disabled=true;return}
- confirm.disabled=true;const hp=target.hp;if(!useItem(p,index,target,'explore')){preview.textContent='使用できませんでした。';return}
- const saved=save();dialog.close();if(!saved)return;
+ confirm.disabled=true;const hp=target.hp,ownerId=p.id,targetId=target.id;const tx=atomic260(()=>useItem(p,index,target,'explore'));if(!tx.ok){dialog.close();if(!saveBlocked){campUse257(hero(ownerId),index,quick);const retry=$('campUse257');retry?.querySelector('[data-target257="'+targetId+'"]')?.click();const note=retry?.querySelector('.use-preview257');if(note)note.textContent='使用を取り消しました。保存できませんでした。再試行してください。'}return}dialog.close();
  const message=whole?d.name+'を使用：入口へ帰還しました。':target.name+'に'+d.name+'を使用しました。'+(d.use==='heal'?' HP '+hp+' → '+target.hp:'');if(quick){adventureMenu();const status=$('quickHealStatus259');if(status)status.textContent=message}else inventoryUI(message);
  app.querySelector('.handoff-result205')?.scrollIntoView({block:'nearest'});
  };
@@ -1794,5 +1793,69 @@ chestUI=function(){
  const notes=[...app.querySelectorAll('.chest-specialist-hint,.trap-evasion259')];
  if(notes.length){const details=document.createElement('details');details.className='trap-prob259';const summary=document.createElement('summary');summary.textContent='成功率・回避率の詳細';details.append(summary,...notes);sel.closest('label').after(details)}
 };
+
+
+/* Ver.2.60 — transactional camp/shop actions, known-route preview, equipment deltas. */
+function atomic260(action){
+ if(saveBlocked||(!sandboxMode&&!guard213()))return {ok:false};
+ const before=JSON.stringify(state),oldMessage=R.message,realSave=save,realReport=reportStorageError;
+ let value,ok=false,writeError=null;
+ try{
+  // Nested saves (e.g. return stone changing floors) are deferred to the single commit.
+  save=()=>true;value=action();save=realSave;
+  if(value===false)throw Error('操作不可');
+  reportStorageError=e=>{writeError=e};
+  ok=realSave()===true;
+ }catch(e){writeError=writeError||e}
+ finally{save=realSave;reportStorageError=realReport}
+ if(ok)return {ok:true,value};
+ state=JSON.parse(before);applyMap(state.floor||1);R.message=oldMessage;
+ // Never retry across a conflicting tab update. Ordinary write failures can be retried.
+ if(!sandboxMode&&!guard213())return {ok:false};
+ const error=$('error');if(error)error.textContent='保存できなかったため操作を取り消しました。再試行してください。';
+ return {ok:false};
+}
+const route260=returnRoute;
+returnRoute=function(d){
+ const start=cellKey(d.x,d.y),goal='1,1',known=new Set(d.seen),prev=new Map([[start,null]]),queue=[start];
+ if(start===goal)return [];
+ if(!known.has(goal))return null;
+ for(let i=0;i<queue.length;i++){const k=queue[i];if(k===goal){const path=[];for(let a=k;a!==start;a=prev.get(a))path.unshift(a);return path}
+ const [x,y]=k.split(',').map(Number);
+ for(const [dx,dy] of directions){const a=x+dx,b=y+dy,n=cellKey(a,b),e=edgeDoor(x,y,a,b);if(!known.has(n)||prev.has(n)||tile(a,b)==='#'||tile(a,b)==='S'&&!d.discovered.includes(n)||e?.t==='S'&&!d.discovered.includes(e.k)||walls236[state.floor||1]?.has(edgeKey184(x,y,a,b))||!edgeAllowed(d,x,y,a,b))continue;prev.set(n,k);queue.push(n)}
+ }return null;
+};
+function routeMap260(d,route){
+ const html=mazeMap(d);if(!route?.length)return html;
+ const points=[cellKey(d.x,d.y),...route].map(k=>k.split(',').map(n=>Number(n)*10+5).join(',')).join(' ');
+ return html.replace('</svg>','<polyline points="'+points+'" fill="none" stroke="#171b20" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/><polyline points="'+points+'" fill="none" stroke="#85e4df" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" stroke-dasharray="3 2"/></svg>');
+}
+const explore260=exploreUI;
+exploreUI=function(message=''){explore260(message);if(view!=='explore')return;const d=dungeonState(),route=returnRoute(d),ret=$('returnTown'),large=$('mapLarge249');
+ if(ret){const info=document.createElement('small');info.className='route-info260';info.textContent=route===null?'入口までの探索済み経路なし':route.length?'入口まで '+route.length+'歩 ／ 遭遇の可能性あり':'入口に到着';ret.before(info)}
+ if(large)large.onclick=()=>{const old=$('mazeMapDialog249');if(old)old.remove();const dialog=document.createElement('dialog');dialog.id='mazeMapDialog249';dialog.className='map-dialog249';dialog.innerHTML='<h2>探索済みマップ</h2><p class="route-info260">'+(route===null?'入口までの探索済み経路なし':route.length?'入口まで '+route.length+'歩 ／ 遭遇の可能性あり':'入口に到着')+'</p>'+routeMap260(d,route)+'<p>水色の点線：帰還経路 ／ 金：入口 ／ 紫：下り階段・亡霊 ／ 橙：扉</p><button type="button" class="primary">閉じる</button>';document.body.append(dialog);dialog.querySelector('button').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal()};
+};
+function equipDiff260(p,d){
+ if(!p||!d?.slot||!canEquip(p,d))return [];
+ const old=itemDef(p.equipment?.[d.slot]),out=[],delta=(label,a,b,lower=false)=>{if(a===b)return;out.push(label+((lower?b<a:b>a)?'↑':'↓')+' '+a+'→'+b)};
+ if(d.slot==='weapon'){
+ const bare=p.job==='格闘家'?3+Math.floor(p.lv/2):1;
+ delta('武器威力',old?.power||bare,d.power||1);delta('射程',old?.range||1,d.range||1);delta('命中補正',old?.hit||0,d.hit||0);delta('基本攻撃回数',old?.attacks||1,d.attacks||1);
+ if((d.range||1)<2)out.push('後衛から届かない');
+ if((d.range||1)<3)out.push('先頭グループのみ');
+ if(d.hands===2&&p.equipment?.shield)out.push('盾を先に外す');
+ if(d.hands===2&&p.equipment?.offhand)out.push('副武器を先に外す');
+ }else{const ac=armorClass(p),next=ac+(old?.power||0)-(d.power||0);delta('AC',ac,next,true);if(d.slot==='shield'&&itemDef(p.equipment?.weapon)?.hands===2)out.push('両手武器を先に外す')}
+ if(p.equipment?.[d.slot]&&(p.equipment[d.slot].cursed||old?.cursed))out.push('現在の装備は呪いで外せない');
+ if(d.cursed)out.push('呪いあり');
+ return out.length?out:['基本性能の差なし'];
+}
+function addEquipDiff260(btn,p,d){if(!d?.slot||!p)return;const entry=btn.closest('.entry');if(!entry||entry.querySelector('.equip-diff260'))return;const diff=equipDiff260(p,d);if(!diff.length)return;const box=document.createElement('div');box.className='equip-diff260';for(const t of diff){const span=document.createElement('span');span.className=t.includes('↑')?'better260':t.includes('↓')?'worse260':/外す|届かない|呪い|のみ/.test(t)?'warn260':'';span.textContent=t;box.append(span)}entry.append(box)}
+const shop260=shop;
+shop=function(id,mode='buy',message=''){shop260(id,mode,message);const p=hero($('shopHero')?.value);if(!p)return;for(const btn of app.querySelectorAll('[data-shop^="buy:"],[data-shop^="equip:"]')){const [op,k]=btn.dataset.shop.split(':'),it=op==='equip'?p.inventory[+k]:null;if(it?.identified===false)continue;addEquipDiff260(btn,p,itemDef(op==='buy'?k:it))}};
+const inv260=inventoryUI;
+inventoryUI=function(message=''){inv260(message);for(const btn of app.querySelectorAll('[data-equipfield]')){const [id,i]=btn.dataset.equipfield.split(':').map(Number),p=hero(id),it=p?.inventory[i];if(it?.identified!==false)addEquipDiff260(btn,p,itemDef(it))}};
+const tavern260=tavernRoster222;
+tavernRoster222=function(message='',selected=null){tavern260(message,selected);const p=hero(selected);if(!p)return;for(const btn of app.querySelectorAll('[data-equip246]')){const it=p.inventory[+btn.dataset.equip246];if(it?.identified!==false)addEquipDiff260(btn,p,itemDef(it))}};
 
 installMusic();boot145();
