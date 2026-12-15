@@ -2113,4 +2113,58 @@ exploreUI=function(message=''){
  const search=controls?.querySelector('[data-move="search"]');if(search){search.classList.add('suspicion-search265');search.setAttribute('aria-describedby','suspicionHint265');note.id='suspicionHint265'}
 };
 
+
+/* Ver.2.66 — emphasize real, visible junction geometry. */
+function visiblePassage266(d,x,y,offset){
+ const [dx,dy]=directions[(d.dir+offset+4)%4],a=x+dx,b=y+dy,e=edgeDoor(x,y,a,b);
+ if(e||!passage(d,a,b)||tile(a,b)==='S'&&!d.discovered.includes(cellKey(a,b))||!edgeAllowed(d,x,y,a,b))return false;
+ return true;
+}
+function junction266(d){
+ const left=visiblePassage266(d,d.x,d.y,-1),front=visiblePassage266(d,d.x,d.y,0),right=visiblePassage266(d,d.x,d.y,1);
+ const door=adjacentMaze(d,0).kind==='door';
+ return {left,front,right,door,label:left&&right&&front?'十字・分岐路':left&&right?'T字路':left&&front?'左分岐':right&&front?'右分岐':left?'左への曲がり角':right?'右への曲がり角':front?'直進通路':door?'正面に扉・ハシゴ':'行き止まり'};
+}
+const draw266=drawMaze;
+drawMaze=function(d){
+ draw266(d);if(view!=='explore'||doorMotion||special175[state.floor]?.[cellKey(d.x,d.y)]==='dark')return;
+ const cv=$('mazeCanvas'),ctx=cv?.getContext('2d');if(!ctx)return;
+ const W=cv.width,H=cv.height,[fx,fy]=directions[d.dir],rx=-fy,ry=fx,scale=1.04;
+ // Floor lighting is projected from real world coordinates, and clipped by the actual wall depth.
+ const rays=Array.from({length:W},(_,x)=>{const cam=(2*(x+.5)/W-1)*scale;return rayMaze(d,fx+rx*cam,fy+ry*cam).dist});
+ const j=junction266(d),image=ctx.getImageData(0,0,W,H),data=image.data;
+ for(let y=Math.ceil(H/2)+1;y<H;y++){
+  const depth=(H/2)/(y-H/2);
+  for(let x=0;x<W;x++){
+   if(depth>=rays[x]-.015)continue;
+   const lateral=(2*(x+.5)/W-1)*scale*depth;
+   const wx=d.x+.5+fx*depth+rx*lateral,wy=d.y+.5+fy*depth+ry*lateral;
+   const cx=Math.floor(wx),cy=Math.floor(wy);
+   if(!passage(d,cx,cy))continue;
+   const localSide=(wx-d.x-.5)*rx+(wy-d.y-.5)*ry;
+   const localForward=(wx-d.x-.5)*fx+(wy-d.y-.5)*fy;
+   let light=0;
+   if(localForward<.53&&localForward>=0&&(j.left&&localSide<-.30||j.right&&localSide>.30))light=.16;
+   // Light only accessible visible side openings in the first two forward tiles.
+   for(let n=1;n<=2;n++){
+    if(localForward<n-.46||localForward>n+.46)continue;
+    let reachable=true;for(let k=0;k<n;k++)if(!visiblePassage266(d,d.x+fx*k,d.y+fy*k,0)){reachable=false;break}
+    if(!reachable)continue;
+    const a=d.x+fx*n,b=d.y+fy*n;
+    if(localSide<-.29&&visiblePassage266(d,a,b,-1)||localSide>.29&&visiblePassage266(d,a,b,1))light=Math.max(light,.19/(1+n*.25));
+   }
+   if(light){const i=(y*W+x)*4;data[i]=Math.min(255,data[i]+(255-data[i])*light);data[i+1]=Math.min(255,data[i+1]+(220-data[i+1])*light);data[i+2]=Math.min(255,data[i+2]+(170-data[i+2])*light)}
+  }
+ }
+ ctx.putImageData(image,0,0);
+};
+const explore266=exploreUI;
+exploreUI=function(message=''){
+ explore266(message);if(view!=='explore')return;const d=dungeonState(),cv=$('mazeCanvas');if(!cv)return;
+ const j=junction266(d),bar=document.createElement('div');bar.className='junction266';
+ bar.innerHTML='<strong>'+esc(j.label)+'</strong><div class="junction-directions266">'+[[-1,'左'],[0,'正面'],[1,'右']].map(([offset,name])=>{const a=adjacentMaze(d,offset);return '<span class="'+esc(a.kind)+'">'+name+'：'+esc(a.label)+'</span>'}).join('')+'</div>';
+ const dirs=app.querySelector('.maze-directions');if(dirs)dirs.before(bar);else cv.after(bar);
+ const controls=app.querySelector('.maze-controls');if(controls)for(const [act,offset] of [['left',-1],['right',1],['forward',0]]){const btn=controls.querySelector('[data-move="'+act+'"]'),a=adjacentMaze(d,offset);if(btn){btn.classList.toggle('junction-open266',a.kind==='path');btn.classList.toggle('junction-door266',a.kind==='door')}}
+};
+
 installMusic();boot145();
