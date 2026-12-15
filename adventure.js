@@ -2146,13 +2146,6 @@ drawMaze=function(d){
  }
  ctx.putImageData(image,0,0);
 };
-const explore266=exploreUI;
-exploreUI=function(message=''){
- explore266(message);if(view!=='explore')return;const d=dungeonState(),cv=$('mazeCanvas');if(!cv)return;
- const j=junction266(d),bar=document.createElement('div');bar.className='junction266';
- bar.innerHTML='<strong>'+esc(j.label)+'</strong><div class="junction-directions266">'+[[-1,'左'],[0,'正面'],[1,'右']].map(([offset,name])=>{const a=adjacentMaze(d,offset);return '<span class="'+esc(a.kind)+'">'+name+'：'+esc(a.label)+'</span>'}).join('')+'</div>';
- const dirs=app.querySelector('.maze-directions');if(dirs)dirs.before(bar);else cv.after(bar);
- const controls=app.querySelector('.maze-controls');if(controls)for(const [act,offset] of [['left',-1],['right',1],['forward',0]]){const btn=controls.querySelector('[data-move="'+act+'"]'),a=adjacentMaze(d,offset);if(btn){btn.classList.toggle('junction-open266',a.kind==='path');btn.classList.toggle('junction-door266',a.kind==='door')}}
-};
+
 
 installMusic();boot145();
