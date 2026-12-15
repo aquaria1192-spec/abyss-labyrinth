@@ -294,7 +294,7 @@ mazeAction=function(d,act){if(act==='search'&&state.floor===2&&d.x===5&&d.y===9&
 function puzzleUI(message=''){show('puzzle','<section class="panel">'+title('墓地の碑文')+'<p>「夜を退け、死者を安らげるもの。炎でも影でもなく、朝とともに訪れる。」</p><p>'+esc(message)+'</p><label>碑文に捧げる言葉<select id="puzzleWord"><option>影</option><option>光</option><option>炎</option></select></label><button id="solvePuzzle">言葉を告げる</button><button id="leavePuzzle">探索へ戻る</button></section>');$('solvePuzzle').onclick=()=>{if($('puzzleWord').value==='光'){state.story.puzzle=true;save();exploreUI('碑文が輝き、王の結界が解けた。')}else puzzleUI('碑文は静かなままだ。')};$('leavePuzzle').onclick=()=>exploreUI()}
 // Exploration presentation now names the actual floor and all return walking uses real moves.
 const exploreBeforeFloors=exploreUI;
-exploreUI=function(message=''){if(view==='puzzle'&&R.puzzlePending)return;exploreBeforeFloors(message||R.message||'');R.message='';if(view!=='explore')return;let d=dungeonState(),h=app.querySelector('h2');if(h)h.textContent='地下'+state.floor+'階・'+floorNames[state.floor];app.querySelectorAll('p').forEach(n=>{if(n.textContent.startsWith('地下1階 ／ 古びた鍵'))n.textContent='地下'+state.floor+'階 ／ 古びた鍵：'+(d.key?'所持':'未取得');if(n.textContent.includes('戦闘・地下2階'))n.textContent='探索・戦闘・宝箱は自動保存されます。';if(n.textContent.includes('帰還ハシゴ：')&&state.floor>1)n.textContent='上り階段：座標2,2 ／ 下り階段：座標18,18。'});let summary=app.querySelector('p.gold');if(summary)summary.textContent='地下'+state.floor+'階 ｜ '+directionNames[d.dir]+' ｜ '+(d.x+1)+','+(d.y+1)+' ｜ 歩数 '+d.steps;let status=app.querySelector('.party-status'),controls=app.querySelector('.maze-controls');if(status&&controls)controls.before(status);if(typeof matchMedia==='function'&&matchMedia('(max-width:600px)').matches){let map=app.querySelector('details');if(map)map.open=false}let ret=$('returnTown');ret.textContent=tile(d.x,d.y)==='E'?(state.floor===1?'↑ ハシゴを登って街へ戻る':'↑ 上の階へ戻る'):'この階の入口へ自動移動';ret.onclick=()=>{if(tile(d.x,d.y)==='E'){if(state.floor===1){ask('街へ戻りますか？',()=>{d.active=false;save();town()})}else{changeFloor(state.floor-1,false);exploreUI('上の階へ戻った。')}return}let route=returnRoute(d);if(route===null)return exploreUI('入口までの探索済み経路がありません。');ask('入口まで'+route.length+'歩。途中で敵と遭遇する可能性があります。自動帰還しますか？',()=>{state.autoRoute=route;walkRoute()})};if(tile(d.x,d.y)==='T'){let section=document.createElement('section');section.className='panel';let completed=state.story.reports[state.floor];section.innerHTML=state.floor<10?'<p>▼ 地下'+(state.floor+1)+'階への階段</p><button id="descendFloor" '+(!completed?'disabled':'')+'>'+(completed?'下の階へ進む':'ボスを倒し、国王への報告が必要です')+'</button>':'<p>深淵の玉座。最終ボスを討ち、王城で最後の報告をしてください。</p>';app.appendChild(section);if($('descendFloor'))$('descendFloor').onclick=()=>{changeFloor(state.floor+1);exploreUI('新たな階層へ降りた。')}}};
+exploreUI=function(message=''){if(view==='puzzle'&&R.puzzlePending)return;const queued269=[...new Set([message,R.message].filter(Boolean))].join('\n');R.message='';exploreBeforeFloors(queued269);if(view==='explore'&&R.message){const notice=app.querySelector('.maze-message');if(notice)notice.textContent=[...new Set([queued269,R.message].filter(Boolean))].join('\n')}R.message='';if(view!=='explore')return;let d=dungeonState(),h=app.querySelector('h2');if(h)h.textContent='地下'+state.floor+'階・'+floorNames[state.floor];app.querySelectorAll('p').forEach(n=>{if(n.textContent.startsWith('地下1階 ／ 古びた鍵'))n.textContent='地下'+state.floor+'階 ／ 古びた鍵：'+(d.key?'所持':'未取得');if(n.textContent.includes('戦闘・地下2階'))n.textContent='探索・戦闘・宝箱は自動保存されます。';if(n.textContent.includes('帰還ハシゴ：')&&state.floor>1)n.textContent='上り階段：座標2,2 ／ 下り階段：座標18,18。'});let summary=app.querySelector('p.gold');if(summary)summary.textContent='地下'+state.floor+'階 ｜ '+directionNames[d.dir]+' ｜ '+(d.x+1)+','+(d.y+1)+' ｜ 歩数 '+d.steps;let status=app.querySelector('.party-status'),controls=app.querySelector('.maze-controls');if(status&&controls)controls.before(status);if(typeof matchMedia==='function'&&matchMedia('(max-width:600px)').matches){let map=app.querySelector('details');if(map)map.open=false}let ret=$('returnTown');ret.textContent=tile(d.x,d.y)==='E'?(state.floor===1?'↑ ハシゴを登って街へ戻る':'↑ 上の階へ戻る'):'この階の入口へ自動移動';ret.onclick=()=>{if(tile(d.x,d.y)==='E'){if(state.floor===1){ask('街へ戻りますか？',()=>{d.active=false;save();town()})}else{changeFloor(state.floor-1,false);exploreUI('上の階へ戻った。')}return}let route=returnRoute(d);if(route===null)return exploreUI('入口までの探索済み経路がありません。');ask('入口まで'+route.length+'歩。途中で敵と遭遇する可能性があります。自動帰還しますか？',()=>{state.autoRoute=route;walkRoute()})};if(tile(d.x,d.y)==='T'){let section=document.createElement('section');section.className='panel';let completed=state.story.reports[state.floor];section.innerHTML=state.floor<10?'<p>▼ 地下'+(state.floor+1)+'階への階段</p><button id="descendFloor" '+(!completed?'disabled':'')+'>'+(completed?'下の階へ進む':'ボスを倒し、国王への報告が必要です')+'</button>':'<p>深淵の玉座。最終ボスを討ち、王城で最後の報告をしてください。</p>';app.appendChild(section);if($('descendFloor'))$('descendFloor').onclick=()=>{changeFloor(state.floor+1);exploreUI('新たな階層へ降りた。')}}};
 function walkRoute(){if(!state.autoRoute||view!=='explore')return;if(!state.autoRoute.length){state.autoRoute=null;save();exploreUI('入口に到着した。');return}if(state.battle||state.chest||!partyReady()){state.autoRoute=null;save();return}let d=dungeonState(),[x,y]=state.autoRoute.shift().split(',').map(Number),dir=directions.findIndex(([dx,dy])=>d.x+dx===x&&d.y+dy===y);if(dir<0||!edgeAllowed(d,d.x,d.y,x,y)){state.autoRoute=null;save();exploreUI('経路を通れなくなったため自動移動を中断した。');return}d.dir=dir;let before=d.steps;actionBeforePuzzle(d,'forward');delete R.pendingMove;afterMove(d,before);if(state.battle||state.chest||!d.active||view!=='explore'){state.autoRoute=null;save();return}save();exploreUI();if(state.autoRoute){let route=state.autoRoute;setTimeout(()=>{if(state.autoRoute===route&&view==='explore')walkRoute()},340)}}
 const startBeforeRoute=startBattle;
 startBattle=function(ids,fixed){state.autoRoute=null;return startBeforeRoute(ids,fixed)};
@@ -2147,5 +2147,32 @@ drawMaze=function(d){
  ctx.putImageData(image,0,0);
 };
 
+
+
+/* Ver.2.69 — central, non-modal notifications in the dungeon viewport. */
+let autoNotice269='';
+const explore269=exploreUI;
+exploreUI=function(message=''){
+ explore269(message);
+ if(view!=='explore'||state.battle||state.chest||saveBlocked){autoNotice269='';return}
+ const vision=app.querySelector('.explore-vision'),notice=app.querySelector('.maze-message');
+ if(!vision||!$('mazeCanvas')||vision.querySelector('.scene-message269'))return;
+ const defaultText='通常の扉は前進で自動的に開きます。';
+ const text=notice?.textContent.trim()||'';
+ const hasEvent=!!text&&text!==defaultText;
+ if(state.autoRoute){if(hasEvent)autoNotice269=text}
+ else autoNotice269='';
+ const hints=[...app.querySelectorAll('.quest-hint261,.suspicion265')].filter(n=>n.textContent.trim());
+ if(!hasEvent&&!autoNotice269&&!hints.length)return;
+ const layer=document.createElement('div');layer.className='scene-message269';
+ const card=document.createElement('div');card.className='scene-message-card269';
+ const content=document.createElement('div');content.className='scene-message-content269';
+ if(hasEvent){content.append(notice)}
+ else if(autoNotice269){const p=document.createElement('p');p.className='maze-message';p.setAttribute('role','status');p.textContent=autoNotice269;content.append(p)}
+ for(const hint of hints)content.append(hint);
+ const close=document.createElement('button');close.type='button';close.className='scene-message-close269';close.textContent='閉じる';close.setAttribute('aria-label','探索メッセージを閉じる');
+ close.onclick=()=>{autoNotice269='';layer.hidden=true};
+ card.append(content,close);layer.append(card);vision.append(layer);
+};
 
 installMusic();boot145();
