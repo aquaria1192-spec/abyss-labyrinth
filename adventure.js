@@ -2011,4 +2011,71 @@ tavern=function(){tavern263();if(view!=='tavern')return;const btn=Array.from(app
 const camp263=adventureMenu;
 adventureMenu=function(){camp263();if(view!=='menu')return;const active=storyQuests263.filter(q=>questState262(q).stage==='active');if(!active.length&&ringQuest261().stage!=='active'&&ringQuest261().stage!=='found')return;const tabs=app.querySelector('.camp-tabs192');if(!tabs)return;const section=app.querySelector('.quest-progress262')||document.createElement('details');section.className='quest-progress262';if(!section.isConnected){section.innerHTML='<summary>進行中の依頼</summary>';tabs.before(section)}else section.querySelector('summary').textContent='進行中の依頼';section.insertAdjacentHTML('beforeend',active.map(q=>'<p>'+esc(q.name)+'：'+(storyReady263(q)?'報告可能':progress262(q)+' / '+q.goal)+'</p>').join('')+(['active','found'].includes(ringQuest261().stage)?'<p>'+ringQuestTitle261+'：'+(ringQuest261().stage==='found'?'報告可能':'探索中')+'</p>':''))};
 
+
+/* Ver.2.64 — consistent navigation, visible priorities and task-oriented filters. */
+Object.assign(uiLabels196,{tavernRoster:'酒場・冒険者管理',tavernQuest261:'酒場・冒険者の依頼',defeat:'全滅・救出準備'});
+function label264(id,value){const b=$(id);if(b)b.textContent=value;return b}
+function disclosure264(node,label){if(!node||node.closest('details'))return;const d=document.createElement('details');d.className='disclosure264';const sum=document.createElement('summary');sum.textContent=label;node.before(d);d.append(sum,node)}
+const town264=town;
+town=function(){town264();if(view!=='town')return;const grid=app.querySelector('.town-facilities196')||app.querySelector('.grid');if(!grid)return;
+ const groups=[['冒険・依頼',['castle','dungeonPreview','tavern']],['冒険の準備',['training','shop']],['回復・治療',['inn','stable','temple']]];
+ for(const [name,ids] of groups){const nodes=ids.map(id=>$(id)).filter(n=>n?.parentElement===grid);if(!nodes.length)continue;const title=document.createElement('h3');title.className='facility-heading264';title.textContent=name;grid.append(title,...nodes)}
+ const tav=$('tavern')?.querySelector('span');if(tav)tav.textContent='仲間の編成・装備・冒険者の依頼';
+ const dungeon=$('dungeonPreview')?.querySelector('span');if(dungeon)dungeon.textContent='迷宮探索を開始';
+};
+const tavern264=tavern;
+tavern=function(){tavern264();if(view!=='tavern')return;const panel=app.querySelector('.panel'),grid=panel?.querySelector('.grid');if(!grid)return;const gold=panel.querySelector('.town-gold222');disclosure264(gold,'所持金を集める');const summary=grid.querySelector('[id="heroes246"]');if(summary)summary.textContent='冒険者の確認・装備';const party=$('party246');if(party)party.textContent='パーティー編成';const quest=Array.from(grid.querySelectorAll('button')).find(b=>b.textContent.startsWith('冒険者の依頼'));if(quest){quest.classList.add('quest-launch264');grid.prepend(quest)}};
+let questFilter264='available';
+const board264=questBoard262;
+questBoard262=function(message=''){board264(message);const grid=app.querySelector('.quest-board262');if(!grid)return;
+ const cards=Array.from(grid.querySelectorAll('.quest-card262'));
+ const states=cards.map(card=>{const t=card.querySelector('.quest-stage261')?.textContent||'';return t==='完了'?'done':t==='未解放'?'locked':t==='報告可能'?'ready':['進行中','探索中'].includes(t)?'active':'available'});
+ const priority={ready:0,active:1,available:2,done:3,locked:4};cards.map((card,i)=>({card,kind:states[i]})).sort((a,b)=>priority[a.kind]-priority[b.kind]).forEach(({card,kind})=>{card.dataset.questState264=kind;const btn=card.querySelector('button');if(btn){btn.textContent=kind==='ready'?'報告する':kind==='available'?'依頼を見る':kind==='active'?'進行状況を見る':'詳細を見る';btn.classList.toggle('primary',kind==='ready'||kind==='available')}grid.append(card)});
+ const bar=document.createElement('nav');bar.className='quest-filter264';bar.setAttribute('aria-label','依頼の絞り込み');const empty=document.createElement('p');empty.className='muted';empty.textContent='該当する依頼はありません。';grid.after(empty);
+ const filters=[['available','受注可能'],['active','進行中'],['ready','報告可能'],['done','完了'],['all','すべて']];
+ const update=()=>{for(const btn of bar.children)btn.setAttribute('aria-pressed',String(btn.dataset.filter264===questFilter264));let shown=0;for(const card of cards){const k=card.dataset.questState264;card.hidden=!(questFilter264==='all'||k===questFilter264);if(!card.hidden)shown++}empty.hidden=shown>0};
+ for(const [key,label] of filters){const btn=document.createElement('button');btn.type='button';btn.dataset.filter264=key;btn.textContent=label+' '+(key==='all'?cards.length:states.filter(k=>k===key).length);btn.onclick=()=>{questFilter264=key;update()};bar.append(btn)}grid.before(bar);
+ if(!states.includes(questFilter264)&&questFilter264!=='all')questFilter264=states.includes('ready')?'ready':states.includes('active')?'active':states.includes('available')?'available':'all';update();
+};
+const explore264=exploreUI;
+exploreUI=function(message=''){explore264(message);if(view!=='explore')return;
+ const menu=label264('adventureMenu','キャンプ');if(menu)menu.classList.add('primary');
+ const ret=$('returnTown');if(ret){if(tile(dungeonState().x,dungeonState().y)!=='E')ret.textContent=state.autoRoute?'自動移動を中断':'入口へ戻る（自動移動）'}
+ const controls=app.querySelector('.maze-controls');if(controls){const labels={left:'↶ 左を向く',right:'右を向く ↷',backward:'↓ 後退',search:'調べる',open:'扉を開く'};for(const btn of controls.querySelectorAll('[data-move]')){const a=btn.dataset.move;if(labels[a])btn.textContent=labels[a];if(a==='search')btn.setAttribute('aria-label','周囲・壁・依頼の手掛かりを調べる')}}
+ const route=app.querySelector('.route-info260');if(route)route.classList.add('route-highlight264');
+};
+const camp264=adventureMenu;
+adventureMenu=function(){camp264();if(view!=='menu')return;const tabs=app.querySelector('.camp-tabs192');if(!tabs)return;
+ const names={party:'仲間の状態',magic:'魔法',tools:'道具・鑑定',rescue:'救出・記録'};for(const btn of tabs.querySelectorAll('[data-camp192]'))if(names[btn.dataset.camp192])btn.textContent=names[btn.dataset.camp192];
+ const bar=app.querySelector('.quick-heal259');if(bar){const inv=document.createElement('button');inv.type='button';inv.textContent='所持品・装備';inv.onclick=()=>inventoryUI();bar.append(inv)}
+ const status=app.querySelector('.quest-progress262');if(status){status.open=!!Array.from(status.querySelectorAll('p')).find(p=>p.textContent.includes('報告可能'))}
+ const spellNote=$('spellDescription192');if(spellNote)spellNote.hidden=true;
+};
+let inventoryOwner264='all';
+const inventory264=inventoryUI;
+inventoryUI=function(message=''){inventory264(message);if(view!=='inventory')return;const panel=app.querySelector('.camp-inventory192');if(!panel)return;const groups=Array.from(panel.querySelectorAll('.inventory-person192')),members=team();if(groups.length!==members.length)return;
+ const tools=document.createElement('div');tools.className='inventory-tools264';tools.innerHTML='<label>表示する冒険者<select><option value="all">全員</option>'+members.map(p=>'<option value="'+p.id+'">'+esc(p.name)+' ／ '+itemCount(p)+' / '+ITEM_LIMIT+'</option>').join('')+'</select></label>';
+ const sel=tools.querySelector('select');sel.value=members.some(p=>String(p.id)===inventoryOwner264)?inventoryOwner264:'all';const update=()=>{inventoryOwner264=sel.value;groups.forEach((g,i)=>{g.hidden=sel.value!=='all'&&String(members[i].id)!==sel.value;if(!g.hidden&&sel.value!=='all')g.open=true})};sel.onchange=update;if(groups[0])groups[0].before(tools);update();
+ for(const btn of panel.querySelectorAll('[data-use],[data-equipfield],[data-give]')){if(btn.hasAttribute('data-use'))btn.classList.add('primary');if(btn.hasAttribute('data-give'))btn.textContent='渡す';if(btn.hasAttribute('data-equipfield'))btn.textContent='装備する'}
+};
+const shop264=shop;
+shop=function(id,mode='buy',message=''){shop264(id,mode,message);if(view!=='shop')return;const select=$('shopHero'),panel=select?.closest('.panel');if(!panel)return;const tabs=panel.querySelector('[data-tab]')?.parentElement;if(tabs){for(const b of tabs.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',String(b.dataset.tab===mode))}for(const btn of panel.querySelectorAll('[data-shop]')){const op=btn.dataset.shop.split(':')[0];btn.classList.toggle('primary',['buy','equip','identify'].includes(op));if(op==='equip')btn.textContent='装備する';if(op==='identify')btn.textContent='鑑定する';if(op==='sell')btn.classList.add('caution264');if(op==='uncurse')btn.classList.add('caution264')}
+ const filter=$('shopFilter');if(filter&&mode!=='buy'){const area=filter.closest('.shop-tools196');if(area)area.hidden=true}
+};
+const battle264=battleUI;
+battleUI=function(){battle264();if(view!=='battle'||state.battle?.phase!=='commands'||pending191(state.battle))return;
+ const execute=$('resolveRound');if(execute){execute.textContent='全員の行動を実行';execute.classList.add('primary')}
+ for(const b of app.querySelectorAll('button'))if(b!==execute&&b.textContent==='選択した行動を実行'){b.textContent='全員の行動を実行'}
+ for(const p of team().filter(able)){const cmd=$('cmd-'+p.id),row=cmd?.closest('.command-row');if(!row)continue;const name=row.querySelector('strong');if(name&&!name.querySelector('.command-hp264')){const small=document.createElement('small');small.className='command-hp264';small.textContent=' HP '+p.hp+'/'+p.maxHp+' ／ '+(living().slice(0,3).includes(p)?'前衛':'後衛');name.append(small)}}
+};
+const chest264=chestUI;
+chestUI=function(){chest264();if(view!=='chest'||!state.chest)return;const c=state.chest,exit=$('abandonChest');if(exit){exit.classList.toggle('primary',c.opened&&!c.items.length);exit.classList.toggle('caution264',!c.opened||!!c.items.length);if(c.opened&&!c.items.length)exit.textContent='探索へ戻る'}
+ const step=app.querySelector('.chest-step259'),inspect=$('inspectChest'),disarm=$('disarmChest'),open=$('openChest'),guess=$('trapGuess');
+ if(step&&!c.opened){const active=step.querySelector(':scope > button.primary');if(active===inspect){const extra=step.querySelector('.chest-secondary259');if(extra&&disarm&&extra.contains(disarm)){disarm.hidden=true;guess?.closest('label')?.setAttribute('hidden','')}}if(active===open&&guess)guess.closest('label').hidden=true;
+ if(active!==open&&open){open.classList.add('caution264');open.textContent='罠の危険を承知で開ける'}
+ if(active===disarm&&c.diagnosis===null&&guess){const first=document.createElement('option');first.value='';first.textContent='解除する罠を選択';guess.prepend(first);guess.value='';disarm.disabled=true;guess.addEventListener('change',()=>disarm.disabled=!guess.value)}
+ }
+ if(c.opened&&c.items.length){const sorting=app.querySelector('.loot-sort238');if(sorting&&lootRecipients238().length)disclosure264(sorting,'所持品の整理');const list=app.querySelector('.chest-contents>ul');if(list)list.hidden=true}
+};
+
 installMusic();boot145();
