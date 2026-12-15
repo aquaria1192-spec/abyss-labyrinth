@@ -1858,4 +1858,53 @@ inventoryUI=function(message=''){inv260(message);for(const btn of app.querySelec
 const tavern260=tavernRoster222;
 tavernRoster222=function(message='',selected=null){tavern260(message,selected);const p=hero(selected);if(!p)return;for(const btn of app.querySelectorAll('[data-equip246]')){const it=p.inventory[+btn.dataset.equip246];if(it?.identified!==false)addEquipDiff260(btn,p,itemDef(it))}};
 
+
+/* Ver.2.61 — optional tavern quest, saved independently of inventory. */
+const ringQuestTitle261='水音の先に消えた指輪';
+const ringQuestReward261={id:'waterMemoryCharm261',name:'水滴のお守り',type:'装飾品',slot:'accessory',power:1,price:180,jobs:'*',stock:0,rarity:1,floor:99,signature200:true,range:1,hit:0,attacks:1,element:'無',acBonus:-1,special244:{statusResist:{poison:.10}}};
+shopItems.push(ringQuestReward261);
+const ringRumor261='地下2階では、古い墓所の奥で亡霊が隠された宝を守っているという。怪しい壁は正面から調べてみるといい。';
+function ringQuest261(){return state.ringQuest261||{stage:'available'}}
+function ringNeighbors261(x,y){
+ const m=maps[1];return directions.map(([dx,dy])=>[x+dx,y+dy]).filter(([a,b])=>{const k=edgeKey184(x,y,a,b);return ['.','E','T','K','D'].includes(m[b]?.[a])&&!walls236[1]?.has(k)&&!oneWay184[1]?.[k]&&!edges184[1].some(e=>edgeKey184(...e)===k&&['S','L'].includes(m[e[1]]?.[e[0]]))});
+}
+function ringLocation261(){
+ const m=maps[1],reserved=new Set(['1,1','7,7','17,17','17,5','5,9','11,11','13,9',cellKey(trainingPlace248.x,trainingPlace248.y),...(rooms180[1]||[]).map(r=>cellKey(r.x,r.y))]);
+ const queue=[[1,1,0]],seen=new Set(['1,1']),choices=[];
+ for(let i=0;i<queue.length;i++){const [x,y,dist]=queue[i],k=cellKey(x,y),neighbors=ringNeighbors261(x,y);
+ if(dist>=5&&m[y][x]==='.'&&!reserved.has(k)&&!features184[1]?.[k]&&neighbors.length<=2)choices.push({x,y,dist,degree:neighbors.length});
+ for(const [a,b] of neighbors){const n=cellKey(a,b);if(!seen.has(n)&&!features184[1]?.[n]){seen.add(n);queue.push([a,b,dist+1])}}
+ }
+ choices.sort((a,b)=>a.degree-b.degree||Math.abs(a.dist-18)-Math.abs(b.dist-18)||a.y-b.y||a.x-b.x);
+ return choices[0]||null;
+}
+const ringPlace261=ringLocation261();
+function ringQuestDistance261(d){
+ if(!ringPlace261)return Infinity;
+ const goal=cellKey(ringPlace261.x,ringPlace261.y),queue=[[d.x,d.y,0]],seen=new Set([cellKey(d.x,d.y)]);
+ for(let i=0;i<queue.length;i++){const [x,y,n]=queue[i];if(cellKey(x,y)===goal)return n;if(n>=2)continue;for(const [a,b] of ringNeighbors261(x,y)){const k=cellKey(a,b);if(!seen.has(k)){seen.add(k);queue.push([a,b,n+1])}}}return Infinity;
+}
+function questRecipients261(){return team().filter(p=>!p.stranded&&able(p)&&itemCount(p)<ITEM_LIMIT)}
+function ringQuestUI261(message=''){
+ const q=ringQuest261(),stage=q.stage;
+ show('tavernQuest261','<section class="panel quest261">'+title('冒険者の依頼')+'<h3>'+ringQuestTitle261+'</h3><p class="quest-stage261">'+({available:'未受注',active:'探索中',found:'指輪発見・報告待ち',done:'完了'}[stage]||'未受注')+'</p><p role="status">'+esc(message)+'</p>'+
+ (stage==='available'?'<div class="royal-quest">老冒険者「水音のする行き止まりで、仲間の形見を落としてしまった。見つけたら届けてくれないか。」</div><p>地下1階 ／ 期限なし</p><button class="primary" id="accept261" '+(!ringPlace261||saveBlocked?'disabled':'')+'>依頼を受ける</button>':
+ stage==='active'?'<p>地下1階・水音のする場所を探索する。</p><p>水滴の音が聞こえたら、行き止まり付近で「探索」。</p>':
+ stage==='found'?'<p>形見の指輪を発見しました。</p><h3>報酬：水滴のお守り</h3><p>AC −1 ／ 毒付与阻止 10%</p><label>受け取る冒険者<select id="questOwner261"><option value="">選択してください</option>'+questRecipients261().map(p=>'<option value="'+p.id+'">'+esc(p.name)+' ／ 空き '+(ITEM_LIMIT-itemCount(p))+'個</option>').join('')+'</select></label>'+(!questRecipients261().length?'<p>所持品に空きを作ってから報告してください。</p>':'')+'<button class="primary" id="claim261" disabled>指輪を届ける・報酬を受け取る</button>':
+ '<p>老冒険者「ありがとう。仲間の形見が戻ったよ。」</p><h3>地下2階の噂</h3><p>'+ringRumor261+'</p><p>報酬受取済み</p>')+'<button id="questBack261">← 酒場へ戻る</button></section>');
+ $('questBack261').onclick=tavern;
+ const accept=$('accept261');if(accept)accept.onclick=()=>{if(ringQuest261().stage!=='available'||!ringPlace261)return;const tx=atomic260(()=>{state.ringQuest261={stage:'active'};return true});if(!saveBlocked)ringQuestUI261(tx.ok?'依頼を受けました。':'保存できませんでした。再試行してください。')};
+ const claim=$('claim261'),select=$('questOwner261');if(claim&&select){select.onchange=()=>claim.disabled=!select.value||saveBlocked;claim.onclick=()=>{const p=hero(select.value);if(ringQuest261().stage!=='found'||!questRecipients261().includes(p))return;const tx=atomic260(()=>{p.inventory.push({id:ringQuestReward261.id,identified:true,cursed:false});state.ringQuest261={stage:'done',recipient:p.id};return true});if(!saveBlocked)ringQuestUI261(tx.ok?'依頼完了！ '+p.name+'が水滴のお守りを受け取りました。':'保存できませんでした。再試行してください。')}};
+}
+const tavern261=tavern;
+tavern=function(){tavern261();if(view!=='tavern')return;const panel=app.querySelector('.panel'),grid=panel?.querySelector('.grid');if(!grid)return;const btn=document.createElement('button');btn.type='button';btn.className='primary';btn.textContent='冒険者の依頼'+(ringQuest261().stage==='found'?'（報告可能）':ringQuest261().stage==='active'?'（探索中）':ringQuest261().stage==='done'?'（完了）':'');btn.onclick=()=>ringQuestUI261();grid.append(btn)};
+const questSearch261=mazeAction;
+mazeAction=function(d,act){
+ if(act==='search'&&state.floor===1&&ringQuest261().stage==='active'&&ringPlace261&&d.x===ringPlace261.x&&d.y===ringPlace261.y&&!state.battle&&!state.chest){
+ const tx=atomic260(()=>{state.ringQuest261={stage:'found'};return true});return tx.ok?'水滴の落ちる壁際で形見の指輪を発見した！ 酒場へ届けよう。':'保存できませんでした。もう一度探索してください。';
+ }return questSearch261(d,act);
+};
+const questExplore261=exploreUI;
+exploreUI=function(message=''){questExplore261(message);if(view!=='explore'||state.floor!==1||ringQuest261().stage!=='active')return;const d=dungeonState(),distance=ringQuestDistance261(d);if(distance>2)return;const log=app.querySelector('.classic-message')||app.querySelector('.maze-message');if(!log)return;const hint=document.createElement('p');hint.className='quest-hint261';hint.textContent=distance===0?'すぐそばで水滴が落ちる音がする。':'壁の向こうから水滴の音がする。';log.append(hint)};
+
 installMusic();boot145();
