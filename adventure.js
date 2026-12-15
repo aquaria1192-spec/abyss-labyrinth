@@ -1759,18 +1759,6 @@ playbackUI191=function(){
  footer.prepend(all);
 };
 function healItems259(){return team().filter(p=>able(p)&&!p.stranded).flatMap(p=>p.inventory.map((it,i)=>({p,it,i,d:itemDef(it)})).filter(x=>x.it.identified!==false&&x.d?.use==='heal'&&x.d.scenes?.includes('explore')))}
-const camp259=adventureMenu;
-adventureMenu=function(){
- camp259();if(view!=='menu')return;const tabs=app.querySelector('.camp-tabs192');if(!tabs)return;
- const items=healItems259(),usable=items.filter(x=>team().some(q=>!campUseReason257(x.p,x.it,q)));
- const bar=document.createElement('div');bar.className='quick-heal259';
- const btn=document.createElement('button');btn.type='button';btn.className='primary';btn.textContent='＋ 回復薬を使う（'+items.length+'個）';btn.disabled=!usable.length;
- const status=document.createElement('p');status.id='quickHealStatus259';status.setAttribute('role','status');status.textContent=!items.length?'回復薬なし':!usable.length?'回復できる対象なし':'';
- bar.append(btn,status);tabs.before(bar);
- btn.onclick=()=>{const choices=healItems259().filter(x=>team().some(q=>!campUseReason257(x.p,x.it,q)));if(!choices.length)return;
- // Prefer the first usable ordinary potion; the same target dialog confirms consumption.
- const chosen=choices.find(x=>x.d.id==='potion')||choices[0];campUse257(chosen.p,chosen.i,true)};
-};
 const chest259=chestUI;
 chestUI=function(){
  chest259();const c=state.chest;if(view!=='chest'||!c||c.opened)return;
@@ -2047,7 +2035,7 @@ exploreUI=function(message=''){explore264(message);if(view!=='explore')return;
 const camp264=adventureMenu;
 adventureMenu=function(){camp264();if(view!=='menu')return;const tabs=app.querySelector('.camp-tabs192');if(!tabs)return;
  const names={party:'仲間の状態',magic:'魔法',tools:'道具・鑑定',rescue:'救出・記録'};for(const btn of tabs.querySelectorAll('[data-camp192]'))if(names[btn.dataset.camp192])btn.textContent=names[btn.dataset.camp192];
- const bar=app.querySelector('.quick-heal259');if(bar){const inv=document.createElement('button');inv.type='button';inv.textContent='所持品・装備';inv.onclick=()=>inventoryUI();bar.append(inv)}
+ const bar=document.createElement('div');bar.className='quick-heal259';const inv=document.createElement('button');inv.type='button';inv.textContent='所持品・装備';inv.onclick=()=>inventoryUI();bar.append(inv);tabs.before(bar);
  const status=app.querySelector('.quest-progress262');if(status){status.open=!!Array.from(status.querySelectorAll('p')).find(p=>p.textContent.includes('報告可能'))}
  const spellNote=$('spellDescription192');if(spellNote)spellNote.hidden=true;
 };
