@@ -2078,4 +2078,39 @@ chestUI=function(){chest264();if(view!=='chest'||!state.chest)return;const c=sta
  if(c.opened&&c.items.length){const sorting=app.querySelector('.loot-sort238');if(sorting&&lootRecipients238().length)disclosure264(sorting,'所持品の整理');const list=app.querySelector('.chest-contents>ul');if(list)list.hidden=true}
 };
 
+
+/* Ver.2.65 — passive suspicion checks using existing trap-specialist jobs. */
+function suspicionRate265(p){return trapSkill(p,{difficulty:0})}
+function suspiciousSites265(d){
+ const f=state.floor||1,sites=[];
+ for(const [dx,dy] of directions){const x=d.x+dx,y=d.y+dy,e=edgeDoor(d.x,d.y,x,y);if(e?.t==='S'&&!d.discovered.includes(e.k))sites.push('secret:'+e.k)}
+ if(f===1&&ringQuest261().stage==='active'&&ringQuestDistance261(d)<=1)sites.push('ring');
+ for(const q of storyQuests263){if(questState262(q).stage!=='active'||storyReady263(q))continue;
+ const spot=q.kind==='secret'?{f:2,x:11,y:11}:storySpot263(q);if(!spot||spot.f!==f)continue;
+ const distance=Math.abs(d.x-spot.x)+Math.abs(d.y-spot.y);
+ if(distance===0||distance===1&&questNeighbors263(f,d.x,d.y).some(([x,y])=>x===spot.x&&y===spot.y))sites.push('quest:'+q.id+':'+(questState262(q).count||0));
+ }
+ if(f===2&&!state.story.puzzle&&d.x===5&&d.y===9)sites.push('inscription');
+ return [...new Set(sites)].sort();
+}
+let suspicionVisit265=null;
+function suspicion265(d){
+ const sites=suspiciousSites265(d),f=state.floor||1;
+ if(!sites.length){suspicionVisit265=null;return null}
+ const key=f+':'+d.x+','+d.y+':'+d.steps+':'+sites.join('|');
+ if(suspicionVisit265?.key===key&&suspicionVisit265.state===state)return suspicionVisit265.hero;
+ const candidates=team().filter(p=>trapProfiles229[p.job]&&able(p)&&!p.stranded).sort((a,b)=>suspicionRate265(b)-suspicionRate265(a));
+ const detected=candidates.find(p=>chance(suspicionRate265(p)))||null;
+ suspicionVisit265={key,state,hero:detected?.id??null};
+ return suspicionVisit265.hero;
+}
+const explore265=exploreUI;
+exploreUI=function(message=''){
+ explore265(message);if(view!=='explore'||state.battle||state.chest||saveBlocked)return;
+ const d=dungeonState(),id=suspicion265(d),p=id===null?null:hero(id);if(!p||!able(p)||p.stranded||!team().includes(p))return;
+ const controls=app.querySelector('.maze-controls'),anchor=controls||app.querySelector('.maze-message');if(!anchor)return;
+ const note=document.createElement('div');note.className='suspicion265';note.setAttribute('role','status');note.textContent=p.name+'は何かに気づいた。';anchor.before(note);
+ const search=controls?.querySelector('[data-move="search"]');if(search){search.classList.add('suspicion-search265');search.setAttribute('aria-describedby','suspicionHint265');note.id='suspicionHint265'}
+};
+
 installMusic();boot145();
