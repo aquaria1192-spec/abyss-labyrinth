@@ -1583,7 +1583,7 @@ const map249=mazeMap;
 mazeMap=function(d){return map249(d).replaceAll('#736453','#a89d88').replaceAll('#171922','#292b34').replaceAll('#efb663','#ffbf59').replaceAll('#f8d28b','#fce15d')};
 
 const chest250=chestUI;
-chestUI=function(){chest250();const c=state.chest,sel=$('chestHero');if(view!=='chest'||!c||c.opened||c.triggered||c.disarmed||!sel)return;const note=document.createElement('p');note.className='muted';note.setAttribute('role','status');sel.closest('label').after(note);const refresh=()=>{const p=hero(sel.value);note.textContent='罠発動時の回避率：'+Math.round(trapEvasion250(p,c)*100)+'%（全体罠は各冒険者ごとに判定）'};sel.addEventListener('change',refresh);refresh()};
+chestUI=function(){chest250();const c=state.chest,sel=$('chestHero');if(view!=='chest'||!c||c.opened||c.triggered||c.disarmed||!sel)return;const note=document.createElement('p');note.className='muted trap-evasion259';note.setAttribute('role','status');sel.closest('label').after(note);const refresh=()=>{const p=hero(sel.value);note.textContent='罠発動時の回避率：'+Math.round(trapEvasion250(p,c)*100)+'%（全体罠は各冒険者ごとに判定）'};sel.addEventListener('change',refresh);refresh()};
 
 /* Ver.2.51 — declutter presentation only; retain live messages, constraints and story. */
 const redundant251=new Set([
@@ -1721,7 +1721,7 @@ function campUseReason257(p,it,q){
  if(d.use==='recovery'&&q.status==='正常'&&!Object.keys(q.effects||{}).length)return '異常なし';
  return '';
 }
-function campUse257(p,index){
+function campUse257(p,index,quick=false){
  const it=p?.inventory[index],d=itemDef(it);if(!it||!d)return;
  document.getElementById('campUse257')?.remove();
  const dialog=document.createElement('dialog');dialog.id='campUse257';dialog.className='camp-use257';
@@ -1734,12 +1734,65 @@ function campUse257(p,index){
  confirm.onclick=()=>{if(confirm.disabled||p.inventory[index]!==it||campUseReason257(p,it,target)||(!sandboxMode&&!guard213())){preview.textContent='使用できません。道具・対象・保存状態を確認してください。';confirm.disabled=true;return}
  confirm.disabled=true;const hp=target.hp;if(!useItem(p,index,target,'explore')){preview.textContent='使用できませんでした。';return}
  const saved=save();dialog.close();if(!saved)return;
- inventoryUI(whole?d.name+'を使用：入口へ帰還しました。':target.name+'に'+d.name+'を使用しました。'+(d.use==='heal'?' HP '+hp+' → '+target.hp:''));
+ const message=whole?d.name+'を使用：入口へ帰還しました。':target.name+'に'+d.name+'を使用しました。'+(d.use==='heal'?' HP '+hp+' → '+target.hp:'');if(quick){adventureMenu();const status=$('quickHealStatus259');if(status)status.textContent=message}else inventoryUI(message);
  app.querySelector('.handoff-result205')?.scrollIntoView({block:'nearest'});
  };
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();
 }
 const inventory257=inventoryUI;
 inventoryUI=function(message=''){inventory257(message);if(view!=='inventory')return;const selector=$('inventoryTarget');if(selector)selector.closest('label').hidden=true;for(const btn of app.querySelectorAll('[data-use]')){const [id,i]=btn.dataset.use.split(':').map(Number),p=hero(id),it=p?.inventory[i];btn.textContent='使用する';btn.disabled=saveBlocked||!p||!able(p)||!!p.stranded;btn.onclick=()=>campUse257(p,i)}};
+
+
+/* Ver.2.59 — shorter routine operations, without skipping combat results. */
+function bossPlayback259(b){return /^boss|^testBoss/.test(b.fixed||'')||b.groups.some(g=>g.members.some(e=>e.boss))}
+const playback259=playbackUI191;
+playbackUI191=function(){
+ playback259();const b=state.battle;if(!pending191(b)||bossPlayback259(b))return;
+ const zone=$('actionTap191'),next=$('nextAction191');if(!zone||!next)return;
+ const p=b.playback191,footer=next.parentElement;
+ if(p.summary259){
+  zone.classList.add('summary-zone259');zone.onclick=null;
+  zone.innerHTML='<h3>第'+(b.reportRound||1)+'ターンの結果（全'+b.actionReport.length+'件）</h3><div class="summary-list259">'+b.actionReport.map((r,i)=>{const side=r.side==='enemy'?'enemy':r.side==='system'?'system':'ally',lines=actionLines189(r);return '<article class="turn-action '+side+'-action"><div class="action-head189"><span class="turn-number">'+(i+1)+'</span><strong>'+esc(r.actor)+'</strong><span class="action-name189">'+esc(r.action)+'</span></div><div class="action-body189">'+lines.main.map(line189).join('')+lines.detail.map(line189).join('')+'</div></article>'}).join('')+'</div>';
+  return;
+ }
+ const all=document.createElement('button');all.type='button';all.className='summary-button259';all.textContent='まとめて表示（全'+b.actionReport.length+'件）';
+ all.onclick=()=>{if(state.battle!==b||!pending191(b)||saveBlocked)return;const cursor=p.cursor;p.cursor=b.actionReport.length-1;p.summary259=true;if(!save()){p.cursor=cursor;delete p.summary259;return}playbackUI191()};
+ footer.prepend(all);
+};
+function healItems259(){return team().filter(p=>able(p)&&!p.stranded).flatMap(p=>p.inventory.map((it,i)=>({p,it,i,d:itemDef(it)})).filter(x=>x.it.identified!==false&&x.d?.use==='heal'&&x.d.scenes?.includes('explore')))}
+const camp259=adventureMenu;
+adventureMenu=function(){
+ camp259();if(view!=='menu')return;const tabs=app.querySelector('.camp-tabs192');if(!tabs)return;
+ const items=healItems259(),usable=items.filter(x=>team().some(q=>!campUseReason257(x.p,x.it,q)));
+ const bar=document.createElement('div');bar.className='quick-heal259';
+ const btn=document.createElement('button');btn.type='button';btn.className='primary';btn.textContent='＋ 回復薬を使う（'+items.length+'個）';btn.disabled=!usable.length;
+ const status=document.createElement('p');status.id='quickHealStatus259';status.setAttribute('role','status');status.textContent=!items.length?'回復薬なし':!usable.length?'回復できる対象なし':'';
+ bar.append(btn,status);tabs.before(bar);
+ btn.onclick=()=>{const choices=healItems259().filter(x=>team().some(q=>!campUseReason257(x.p,x.it,q)));if(!choices.length)return;
+ // Prefer the first usable ordinary potion; the same target dialog confirms consumption.
+ const chosen=choices.find(x=>x.d.id==='potion')||choices[0];campUse257(chosen.p,chosen.i,true)};
+};
+const chest259=chestUI;
+chestUI=function(){
+ chest259();const c=state.chest;if(view!=='chest'||!c||c.opened)return;
+ const inspect=$('inspectChest'),disarm=$('disarmChest'),open=$('openChest'),guess=$('trapGuess'),sel=$('chestHero');if(!inspect||!disarm||!open||!guess||!sel)return;
+ const active=c.triggered||c.disarmed||c.investigated&&c.diagnosis===0?open:!c.investigated?inspect:!c.disarmTried?disarm:open;
+ const step=document.createElement('div');step.className='chest-step259';
+ const title=document.createElement('strong');title.textContent=active===inspect?'未調査':active===disarm?(c.diagnosis===null?'罠不明':'発見：'+trapNames[c.diagnosis]):c.triggered?'罠発動済み':c.disarmed?'解除済み':c.diagnosis===0?'罠なし':'開封可能';
+ step.append(title);const oldRow=inspect.parentElement;oldRow.before(step);
+ for(const b of [inspect,disarm,open])b.classList.toggle('primary',b===active);
+ inspect.textContent='調べる';disarm.textContent='解除する';open.textContent=active===open?'宝箱を開ける':'危険を承知で開ける';
+ if(active===disarm){const label=guess.closest('label');step.append(label);if(c.diagnosis!==null)guess.value=String(c.diagnosis)}
+ step.append(active);
+ const extras=document.createElement('div');extras.className='chest-secondary259';
+ if(active!==inspect&&!inspect.disabled)extras.append(inspect);
+ if(active!==disarm&&!disarm.disabled){const label=guess.closest('label');extras.append(label,disarm)}
+ if(active!==open)extras.append(open);
+ if(extras.children.length)step.append(extras);
+ oldRow.hidden=true;
+ if(disarm.disabled&&guess.closest('label'))guess.closest('label').hidden=true;
+ const notes=[...app.querySelectorAll('.chest-specialist-hint,.trap-evasion259')];
+ if(notes.length){const details=document.createElement('details');details.className='trap-prob259';const summary=document.createElement('summary');summary.textContent='成功率・回避率の詳細';details.append(summary,...notes);sel.closest('label').after(details)}
+};
 
 installMusic();boot145();
