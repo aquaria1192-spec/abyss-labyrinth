@@ -21,8 +21,8 @@ templeTreat=function(s,id,payer,random){if(s.roster.find(p=>p.id===id)?.stranded
 tavern=function(){originalTavern();app.querySelectorAll('[data-join]').forEach(b=>{if(hero(b.dataset.join)?.stranded)b.disabled=true})};
 function partyPanel(){return '<div class="party-status">'+team().map((p,i)=>'<div><strong>'+esc(p.name)+'</strong><small>'+(i<3?'前衛':'後衛')+' '+esc(p.job)+' Lv.'+p.lv+'</small><progress max="'+p.maxHp+'" value="'+Math.max(0,p.hp)+'"></progress><small>HP '+p.hp+'/'+p.maxHp+' '+condition(p)+' ／ AC '+armorClass(p)+'</small></div>').join('')+'</div>'}
 function condition(p){let names=[p.status&&p.status!=='正常'?p.status:'',...Object.keys(p.effects||{}).map(k=>({poison:'毒',sleep:'睡眠',silence:'沈黙',blind:'暗闇',confuse:'混乱',paralysis:'麻痺',stone:'石化',hidden240:'隠密'}[k]||'状態異常'))];return esc([...new Set(names.filter(Boolean))].join('・')||'正常')}
-function armorClass(p){return 10-Object.values(p.equipment||{}).reduce((sum,it)=>sum+(itemDef(it)?.slot!=='weapon'?(itemDef(it)?.power||0):0),0)-(p.buffs?.ac?.value||0)-(p.job==='忍者'?Math.floor(p.lv/5):0)}
-function physical(attacker,target,options={}){let a=options.enemy?attacker:itemDef(attacker.equipment?.weapon)||{power:attacker.job==='格闘家'?3+Math.floor(attacker.lv/2):1};let ac=options.enemy?armorClass(target):target.ac;let hit=limit(.62+(options.enemy?attacker.speed/100:(attacker.stats[0]-8)/80+attacker.lv/100)+(ac-8)*.035+(a.hit||0)/100-(attacker.effects?.blind ? .3 : 0),.1,.96);if(!chance(hit))return 0;let crit=chance(options.enemy ? .03 : attacker.job==='忍者' ? .12 : .05);let power=(a.power||1)+(options.enemy?0:Math.floor(attacker.stats[0]/4)+Math.floor(attacker.lv/3)+(attacker.job==='戦士'?2:0))+(attacker.buffs?.attack?.value||0);return Math.max(0,Math.max(1,Math.floor((power*.65+dice(Math.max(2,Math.ceil(power*.5))))*(crit?1.8:1)*(options.defending ? .5 : 1)))-(options.enemy?0:Math.min(target.defense||0,2)))}
+function armorClass(p){return 10-Object.values(p.equipment||{}).reduce((sum,it)=>sum+(itemDef(it)?.slot!=='weapon'?(itemDef(it)?.power||0):0),0)-(p.buffs?.ac?.value||0)-(p.job==='忍者'?Math.floor(p.lv/5):0)-dungeonBuff272(p,'ac')}
+function physical(attacker,target,options={}){let a=options.enemy?attacker:itemDef(attacker.equipment?.weapon)||{power:attacker.job==='格闘家'?3+Math.floor(attacker.lv/2):1};let ac=options.enemy?armorClass(target):target.ac;let hit=limit(.62+(options.enemy?attacker.speed/100:(attacker.stats[0]-8)/80+attacker.lv/100)+(ac-8)*.035+(a.hit||0)/100-(attacker.effects?.blind ? .3 : 0)-(options.enemy?dungeonBuff272(target,'evasion'):0),.1,.96);if(!chance(hit))return 0;let crit=chance(options.enemy ? .03 : attacker.job==='忍者' ? .12 : .05);let power=(a.power||1)+(options.enemy?0:Math.floor(attacker.stats[0]/4)+Math.floor(attacker.lv/3)+(attacker.job==='戦士'?2:0))+(attacker.buffs?.attack?.value||0)+(options.enemy?0:dungeonBuff272(attacker,'attack'));return Math.max(0,Math.max(1,Math.floor((power*.65+dice(Math.max(2,Math.ceil(power*.5))))*(crit?1.8:1)*(options.defending ? .5 : 1)))-(options.enemy?0:Math.min(target.defense||0,2)))}
 function logBattle(text){let b=state.battle;b.log.push(text);b.log=b.log.slice(-45)}
 function enemyAlive(e){return e.hp>0&&!['死亡','石化'].includes(e.status)}
 function battleEnemies(){return state.battle.groups.flatMap(g=>g.members).filter(enemyAlive)}
@@ -100,7 +100,7 @@ const oldMigrate=migrate;
 migrate=function(){oldMigrate();for(let p of state.roster){for(let s of spellDefinitions)if(unlockedMagicLevel(p.job,s.school,p.lv)>=s.level&&!p.spells.includes(s.id))p.spells.push(s.id)}};
 function knownSpells(p,scene){return spellDefinitions.filter(s=>p.spells.includes(s.id)&&s.scenes.includes(scene))}
 /* Ver.2.04: classic spell book, grouped by school and level. */
-function spellUsable204(p,s){return !!(p&&s&&able(p)&&!p.effects?.silence&&(p.magicRemaining?.[s.school]?.[s.level-1]||0)>=s.cost)}
+function spellUsable204(p,s){return !!(p&&s&&able(p)&&!p.effects?.silence&&(p.magicRemaining?.[s.school]?.[s.level-1]||0)>=s.cost&&(!s.expedition272||!expeditionMagicActive272(s.expedition272)))}
 function spellTargetLabel204(s){if(s.effect==='summon')return '召喚';return {enemy:'敵1体',enemyGroup:'敵1グループ',allEnemies:'敵全体',ally:'味方1人',party:'味方全員',map:'探索'}[s.target]||''}
 function spellOptions204(p,scene){let known=knownSpells(p,scene),html='';for(let school of magicSchools)for(let level=1;level<=7;level++){let list=known.filter(s=>s.school===school&&s.level===level);if(!list.length)continue;let left=p.magicRemaining[school][level-1],max=p.magicUses[school][level-1];html+='<optgroup label="'+esc(school+' Lv.'+level+'　残り '+left+'/'+max)+'">'+list.map(s=>'<option value="'+esc(s.id)+'" '+(spellUsable204(p,s)?'':'disabled')+'>'+esc(s.name+' ／ '+spellTargetLabel204(s))+'</option>').join('')+'</optgroup>'}return html||'<option value="" disabled selected>習得済みの魔法なし</option>'}
 function spellQuota204(p){return magicSchools.filter(s=>p.magicUses[s].some(n=>n>0)||p.spells.some(id=>spellDefinitions.some(m=>m.id===id&&m.school===s))).map(s=>'<div class="magic-quota-row204"><strong>'+esc(s)+'</strong>'+p.magicUses[s].map((n,i)=>'<span class="'+(p.magicRemaining[s][i]===0?'empty204':'')+'" title="Lv.'+(i+1)+' 残り／最大">'+p.magicRemaining[s][i]+'/'+n+'</span>').join('')+'</div>').join('')}
@@ -112,7 +112,7 @@ function eventLog(t){if(state.battle)logBattle(t);else R.message=t}
 function setEffect(p,name,turns=3){if(!p||p.hp<=0||['死亡','灰化','ロスト'].includes(p.status))return false;p.effects??={};p.effects[name]={turns,value:1};if(name==='paralysis')p.status='麻痺';if(name==='stone')p.status='石化'}
 function cure(p,all=false){if(['死亡','灰化','ロスト'].includes(p.status))return;if(all){p.effects={};p.status='正常'}else delete p.effects.poison}
 function spellTargets(s,p,c,scene){if(s.target==='party')return team();if(s.target==='ally')return [hero(c.ally)||p];if(s.target==='map')return [p];if(!state.battle)return [];if(s.target==='allEnemies')return battleEnemies();let g=state.battle.groups[c.group||0];if(!g?.members.some(enemyAlive))g=state.battle.groups.find(g=>g.members.some(enemyAlive));return s.target==='enemyGroup'?(g?.members.filter(enemyAlive)||[]):(g?.members.filter(enemyAlive).slice(0,1)||[])}
-function castSpell(p,id,c={},scene='battle'){let s=spellDefinitions.find(s=>s.id===id);if(!s||!able(p)||!p.spells.includes(id)||!s.scenes.includes(scene)||p.effects.silence||p.magicRemaining[s.school][s.level-1]<s.cost){eventLog(p.name+'：その魔法は今は使えない。');return false}let targets=spellTargets(s,p,c,scene);if(!targets.length)return false;p.magicRemaining[s.school][s.level-1]-=s.cost;let stat=s.school==='僧侶系'?p.stats[2]:p.stats[1];eventLog(p.name+'は'+s.name+'を唱えた。');
+function castSpell(p,id,c={},scene='battle'){let s=spellDefinitions.find(s=>s.id===id);if(!s||!able(p)||!p.spells.includes(id)||!s.scenes.includes(scene)||p.effects.silence||p.magicRemaining[s.school][s.level-1]<s.cost){eventLog(p.name+'：その魔法は今は使えない。');return false}if(s.expedition272)return castExpedition272(p,s,scene);let targets=spellTargets(s,p,c,scene);if(!targets.length)return false;p.magicRemaining[s.school][s.level-1]-=s.cost;let stat=s.school==='僧侶系'?p.stats[2]:p.stats[1];eventLog(p.name+'は'+s.name+'を唱えた。');
  if(s.effect==='map'){let d=dungeonState();for(let y=d.y-2;y<=d.y+2;y++)for(let x=d.x-2;x<=d.x+2;x++)if(passage(d,x,y)&&!d.seen.includes(cellKey(x,y)))d.seen.push(cellKey(x,y));return true}
  if(s.effect==='teleport'){let d=dungeonState(),dest=(c.destination||'1,1').split(',').map(Number);if(!d.seen.includes(cellKey(...dest))||tile(...dest)==='#'){p.magicRemaining[s.school][s.level-1]+=s.cost;eventLog('転移先は探索済みの通路を指定してください。');return false}d.x=dest[0];d.y=dest[1];return true}
  if(s.effect==='summon'){p.summon={name:s.name,power:s.power,element:s.element,turns:s.duration};return true}
@@ -136,12 +136,12 @@ const prevMenu=adventureMenu;
 adventureMenu=function(){prevMenu();let section=document.createElement('section');section.className='panel';section.innerHTML='<h3>探索中の魔法</h3><label>使用者<select id="fieldCaster">'+team().filter(able).map(p=>'<option value="'+p.id+'">'+esc(p.name)+'</option>').join('')+'</select></label><label>魔法<select id="fieldSpell"></select></label><label>対象<select id="fieldAlly">'+team().map(p=>'<option value="'+p.id+'">'+esc(p.name)+' HP '+p.hp+'/'+p.maxHp+'</option>').join('')+'</select></label><label>転移先（探索済み座標）<select id="fieldDestination">'+dungeonState().seen.map(k=>{let [x,y]=k.split(',').map(Number);return '<option value="'+k+'">'+(x+1)+','+(y+1)+'</option>'}).join('')+'</select></label><button id="fieldCast">魔法を使う</button><p id="fieldMessage" role="status"></p>';app.appendChild(section);function restore(id,value){let n=$(id);if(n&&value!=null&&Array.from(n.options).some(o=>o.value===String(value)))n.value=String(value)}
 function readSelection(){return {caster:$('fieldCaster').value,spell:$('fieldSpell').value,ally:$('fieldAlly').value,destination:$('fieldDestination').value,floor:state.floor||1}}
 function update(wanted){let p=hero($('fieldCaster').value);$('fieldSpell').innerHTML=p?spellOptions204(p,'explore'):'';restore('fieldSpell',wanted);availability()}
-function availability(){let p=hero($('fieldCaster').value),s=spellDefinitions.find(s=>s.id===$('fieldSpell').value);$('fieldCast').disabled=!p||!able(p)||!s||p.effects.silence||!p.spells.includes(s.id)||!s.scenes.includes('explore')||p.magicRemaining[s.school][s.level-1]<s.cost}
+function availability(){let p=hero($('fieldCaster').value),s=spellDefinitions.find(s=>s.id===$('fieldSpell').value);$('fieldCast').disabled=!p||!able(p)||!s||p.effects.silence||!p.spells.includes(s.id)||!s.scenes.includes('explore')||p.magicRemaining[s.school][s.level-1]<s.cost||(s.expedition272&&expeditionMagicActive272(s.expedition272))}
 let prior=state.fieldMagicSelection179||{};restore('fieldCaster',prior.caster);update($('fieldCaster').value===String(prior.caster)?prior.spell:null);restore('fieldAlly',prior.ally);if(prior.floor===(state.floor||1))restore('fieldDestination',prior.destination);
 $('fieldCaster').onchange=()=>{update(null);state.fieldMagicSelection179=readSelection()};
 $('fieldSpell').onchange=()=>{availability();state.fieldMagicSelection179=readSelection()};
 $('fieldAlly').onchange=$('fieldDestination').onchange=()=>{state.fieldMagicSelection179=readSelection()};
-$('fieldCast').onclick=()=>{availability();if($('fieldCast').disabled)return;let choice=readSelection(),p=hero(choice.caster);state.fieldMagicSelection179=choice;R.message='';let ok=castSpell(p,choice.spell,{ally:+choice.ally,destination:choice.destination},'explore');let message=R.message||(ok?'魔法を使用した。':'魔法を使用できませんでした。');save();adventureMenu();let note=$('fieldMessage');if(note)note.textContent=message};
+$('fieldCast').onclick=()=>{availability();if($('fieldCast').disabled)return;let choice=readSelection(),p=hero(choice.caster);state.fieldMagicSelection179=choice;R.message='';let cast=()=>castSpell(p,choice.spell,{ally:+choice.ally,destination:choice.destination},'explore');let s=spellDefinitions.find(s=>s.id===choice.spell);let persistent=!!s?.expedition272;let ok=persistent?atomic260(cast).ok:cast();let message=R.message||(ok?'魔法を使用した。':'魔法を使用できませんでした。');if(!persistent)save();adventureMenu();let note=$('fieldMessage');if(note)note.textContent=message};
 };
 
 
@@ -1702,6 +1702,7 @@ function spellDetail256(id,owner){
  const row=(k,v)=>'<dt>'+esc(k)+'</dt><dd>'+esc(String(v??'－'))+'</dd>';
  let rows=row('系統',s.school)+row('魔法レベル',s.level)+row('対象',spellTargetLabel204(s))+row('使用場所',(s.scenes||[]).map(k=>({battle:'戦闘中',explore:'探索中'}[k]||k)).join('・'))+row('消費回数',s.cost+'回');
  if(['damage','holy','drain'].includes(s.effect))rows+=row('属性',s.element||'無')+row('基本威力',s.power);
+ if(s.expedition272)rows+=row('効果時間','街に帰還するまで')+row('効果',expeditionSpecs272[s.expedition272].label);
  if(s.effect==='heal')rows+=row('基本回復力',s.power);
  if(['sleep','blind','silence','paralysis','curse','death'].includes(s.effect))rows+=row('基本成功率',Math.round(s.success*100)+'%（耐性等で変動）');
  if(['ac','attack','haste','resist','blood','curse','sleep','blind','silence','paralysis','summon'].includes(s.effect))rows+=row('設定効果時間',s.duration+'ターン');
@@ -2188,5 +2189,67 @@ exploreUI=function(message=''){
  close.onclick=()=>{autoNotice269='';layer.hidden=true};
  card.append(content,close);layer.append(card);vision.append(layer);
 };
+
+/* Ver.2.72: three level-four expedition spells, separate from turn-limited buffs. */
+const expeditionSpecs272={
+ ac:{id:'grandProtect272',name:'グランドプロテクト',school:'僧侶系',power:2,label:'AC −2',description:'迷宮滞在中、味方全員のACを2低下させる。'},
+ attack:{id:'magicForce272',name:'マジックフォース',school:'魔術師系',power:3,label:'物理攻撃力 ＋3',description:'迷宮滞在中、味方全員の物理攻撃力を3上昇させる。'},
+ evasion:{id:'mistVeil272',name:'ミストヴェール',school:'錬金系',power:.10,label:'物理回避率 ＋10ポイント',description:'迷宮滞在中、味方全員への敵の物理攻撃命中率を10ポイント低下させる（既存の命中率下限あり）。'}
+};
+for(const [kind,s] of Object.entries(expeditionSpecs272)){
+ spellDefinitions.push({id:s.id,name:s.name,school:s.school,level:4,target:'party',effect:'expedition',expedition272:kind,power:s.power,success:1,scenes:['explore'],duration:0,cost:1,description:s.description+' 街に帰還するまで持続。同じ魔法は重複しない。'});
+}
+function expeditionMagicActive272(kind){
+ return state.explore?.active===true&&Object.hasOwn(expeditionSpecs272,kind)&&state.expeditionMagic272?.[kind]===true;
+}
+function dungeonBuff272(p,kind){
+ return p&&!p.stranded&&state.party?.includes(p.id)&&expeditionMagicActive272(kind)?expeditionSpecs272[kind].power:0;
+}
+function castExpedition272(p,s,scene){
+ const kind=s.expedition272;
+ if(scene!=='explore'||state.explore?.active!==true||state.battle||state.chest||!state.party.includes(p.id)||p.stranded||!Object.hasOwn(expeditionSpecs272,kind))return false;
+ if(expeditionMagicActive272(kind)){eventLog(s.name+'はすでに有効です。');return false}
+ state.expeditionMagic272??={};
+ state.expeditionMagic272[kind]=true;
+ p.magicRemaining[s.school][s.level-1]-=s.cost;
+ eventLog(p.name+'は'+s.name+'を唱えた。街に帰還するまで'+expeditionSpecs272[kind].label+'の効果が続く。');
+ return true;
+}
+const migrate272=migrate;
+migrate=function(){
+ migrate272();
+ const previous=state.expeditionMagic272;
+ state.expeditionMagic272={};
+ if(state.explore?.active===true)for(const kind of Object.keys(expeditionSpecs272))if(previous?.[kind]===true)state.expeditionMagic272[kind]=true;
+ // Retained fourth-level magic from a former profession can also learn the new spell.
+ for(const p of state.roster)for(const s of Object.values(expeditionSpecs272)){
+  if((p.magicUses?.[s.school]?.[3]||0)>0&&!p.spells.includes(s.id))p.spells.push(s.id);
+ }
+};
+const save272=save;
+save=function(){if(state.explore?.active!==true)state.expeditionMagic272={};return save272()};
+const entry272=dungeonEntry;
+dungeonEntry=function(){state.expeditionMagic272={};return entry272()};
+const town272=town;
+town=function(){
+ if(Object.keys(state.expeditionMagic272||{}).length){state.expeditionMagic272={};save()}
+ return town272();
+};
+function showExpedition272(anchor){
+ if(!anchor||app.querySelector('.expedition-magic272'))return;
+ const active=Object.entries(expeditionSpecs272).filter(([kind])=>expeditionMagicActive272(kind));
+ if(!active.length)return;
+ const bar=document.createElement('div');bar.className='expedition-magic272';
+ bar.setAttribute('aria-label','有効な常駐魔法');
+ const label=document.createElement('strong');label.textContent='常駐魔法';bar.append(label);
+ for(const [,s] of active){const badge=document.createElement('span');badge.textContent=s.label;badge.title=s.name;bar.append(badge)}
+ anchor.after(bar);
+}
+const explore272=exploreUI;
+exploreUI=function(message=''){explore272(message);if(view==='explore')showExpedition272(app.querySelector('.explore-location,.explore-panel h2'))};
+const camp272=adventureMenu;
+adventureMenu=function(){camp272();if(view==='menu')showExpedition272(app.querySelector('.camp-heading192,.camp-panel192 h2'))};
+const battle272=battleUI;
+battleUI=function(){battle272();if(view==='battle')showExpedition272(app.querySelector('.classic-battle-panel h2,.panel h2'))};
 
 installMusic();boot145();
