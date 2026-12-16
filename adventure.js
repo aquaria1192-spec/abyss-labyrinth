@@ -2149,26 +2149,34 @@ drawMaze=function(d){
 
 
 
-/* Ver.2.69 — central, non-modal notifications in the dungeon viewport. */
-let autoNotice269='';
+/* Ver.2.70 — reserve the central notification for discoveries and consequential events. */
+function importantMazeMessage270(text){
+ return /発見した|救出し|結界|回転床|転移床|暗闇に包まれ|魔法を封じる領域|罠が|罠を|呪いの由来|碑文を記録|保存できませんでした|保存失敗|古びた鍵が必要|新たな階層へ降りた|深淵の玉座に到着|自動移動を中断|探索済み経路がありません|封印の守護者が現れた/.test(text);
+}
+let autoNotice269='',visibleHints270=new Set();
 const explore269=exploreUI;
 exploreUI=function(message=''){
  explore269(message);
- if(view!=='explore'||state.battle||state.chest||saveBlocked){autoNotice269='';return}
+ if(view!=='explore'||state.battle||state.chest||saveBlocked){autoNotice269='';visibleHints270.clear();return}
  const vision=app.querySelector('.explore-vision'),notice=app.querySelector('.maze-message');
  if(!vision||!$('mazeCanvas')||vision.querySelector('.scene-message269'))return;
- const defaultText='通常の扉は前進で自動的に開きます。';
- const text=notice?.textContent.trim()||'';
- const hasEvent=!!text&&text!==defaultText;
- if(state.autoRoute){if(hasEvent)autoNotice269=text}
+ const lines=(notice?.textContent||'').split('\n').map(t=>t.trim()).filter(Boolean);
+ const important=lines.filter(importantMazeMessage270),routine=lines.filter(t=>!importantMazeMessage270(t));
+ const hasEvent=important.length>0;
+ if(state.autoRoute){if(hasEvent)autoNotice269=important.join('\n')}
  else autoNotice269='';
- const hints=[...app.querySelectorAll('.quest-hint261,.suspicion265')].filter(n=>n.textContent.trim());
+ const allHints=[...app.querySelectorAll('.quest-hint261,.suspicion265')].filter(n=>n.textContent.trim());
+ const hintKey=n=>(state.floor||1)+':'+n.textContent.trim();
+ const hints=allHints.filter(n=>!visibleHints270.has(hintKey(n)));
+ visibleHints270=new Set(allHints.map(hintKey));
  if(!hasEvent&&!autoNotice269&&!hints.length)return;
  const layer=document.createElement('div');layer.className='scene-message269';
  const card=document.createElement('div');card.className='scene-message-card269';
  const content=document.createElement('div');content.className='scene-message-content269';
- if(hasEvent){content.append(notice)}
- else if(autoNotice269){const p=document.createElement('p');p.className='maze-message';p.setAttribute('role','status');p.textContent=autoNotice269;content.append(p)}
+ if(hasEvent||autoNotice269){
+  const p=document.createElement('p');p.className='maze-message';p.setAttribute('role','status');p.textContent=hasEvent?important.join('\n'):autoNotice269;content.append(p);
+  if(hasEvent&&notice)notice.textContent=routine.join('\n');
+ }
  for(const hint of hints)content.append(hint);
  const close=document.createElement('button');close.type='button';close.className='scene-message-close269';close.textContent='閉じる';close.setAttribute('aria-label','探索メッセージを閉じる');
  close.onclick=()=>{autoNotice269='';layer.hidden=true};
