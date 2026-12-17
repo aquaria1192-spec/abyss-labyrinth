@@ -201,7 +201,19 @@ body.explore-layout .explore-vision{position:relative}
 #app .scene-message-content269>*+*{margin-top:8px}
 .scene-message-close269{flex-shrink:0;min-height:36px;padding:5px 20px;background:#715a36;border-color:#d5b783;font-size:13px;color:#fff4dc}
 @media(max-width:600px){.scene-message-card269{padding:9px 12px;gap:5px;max-width:98%}.scene-message-close269{min-height:44px}}
-</style><style>.chest-message196:empty{display:none!important}</style><style>.expedition-magic272{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:4px 0 8px;font-size:12px;color:#cce4d0}.expedition-magic272 strong{color:#e6c88e}.expedition-magic272 span{background:#223b30;border:1px solid #527b60;border-radius:5px;padding:2px 7px;white-space:nowrap}</style></head><body><main><header><h1>深淵の迷宮</h1><small>ABYSS LABYRINTH ｜ Ver.2.73 — 新章</small></header><div id="app"></div><p class="error" id="error" role="status"></p><footer class="muted">セーブは端末内に自動保存されます。クラウド連携中は同期状態を確認してください。</footer></main><dialog id="confirm"><p id="question"></p><div class="row"><button id="cancel">キャンセル</button><button id="ok" class="primary">実行</button></div></dialog>
+</style><style>.chest-message196:empty{display:none!important}</style><style>.expedition-magic272{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin:4px 0 8px;font-size:12px;color:#cce4d0}.expedition-magic272 strong{color:#e6c88e}.expedition-magic272 span{background:#223b30;border:1px solid #527b60;border-radius:5px;padding:2px 7px;white-space:nowrap}</style><style>
+/* Ver.2.73: keep the expanded dungeon scene and light controls in normal flow. */
+.classic-explore-panel .explore-vision{display:flex;flex-direction:column;justify-content:flex-start;align-items:center;min-height:0;overflow:visible}
+.classic-explore-panel .explore-vision .maze-scene{display:block;width:100%;height:auto;max-height:min(48vh,460px);object-fit:contain;flex:none;margin:0}
+.classic-explore-panel .maze-light249{width:100%;display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px;padding:4px 6px;margin:0;flex:none}
+.classic-explore-panel .maze-light249 label{width:auto;flex:none;margin:0}
+.classic-explore-panel .maze-light249 select{width:auto;max-width:100%;margin:0;flex:0 1 auto}
+.classic-explore-panel .maze-light249 button{width:auto;flex:none;margin:0}
+.explore-panel .classic-message .maze-directions{display:none!important}
+.explore-panel .classic-message:has(.maze-message:empty) .maze-message{display:none}
+@media(min-width:900px){.classic-explore-panel .classic-top{flex:0 0 auto;height:auto;min-height:0;align-items:start!important}.classic-explore-panel .explore-side{overflow:visible;min-height:0}.classic-explore-panel .maze-map{width:min(100%,19vh,180px)}}
+@media(max-width:899px){.classic-explore-panel .explore-vision .maze-scene{max-height:42vh}}
+</style></head><body><main><header><h1>深淵の迷宮</h1><small>ABYSS LABYRINTH ｜ Ver.2.73 — 新章</small></header><div id="app"></div><p class="error" id="error" role="status"></p><footer class="muted">セーブは端末内に自動保存されます。クラウド連携中は同期状態を確認してください。</footer></main><dialog id="confirm"><p id="question"></p><div class="row"><button id="cancel">キャンセル</button><button id="ok" class="primary">実行</button></div></dialog>
 <script>
 'use strict';
 const $=id=>document.getElementById(id), app=$('app'), key='abyss-labyrinth-town-v112', legacy=['abyss-labyrinth-v100','abyss-labyrinth-v110'];
