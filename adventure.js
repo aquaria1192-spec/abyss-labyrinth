@@ -95,7 +95,7 @@ const spellRows=[
  ['summonWolf','ウルフ',2,1,'party','summon',9,'無'],['golem','ゴーレム',2,2,'party','summon',16,'土'],['salamander','サラマンダー',2,3,'party','summon',23,'火'],['undine','ウンディーネ',2,3,'party','summon',23,'氷'],['sylph','シルフ',2,4,'party','summon',30,'風'],['gnome','ノーム',2,4,'party','summon',30,'土'],['demon','デーモン',2,5,'party','summon',40,'闇'],['phoenix','フェニックス',2,6,'party','summon',50,'火'],['dragon','エンシェントドラゴン',2,7,'party','summon',68,'雷'],
  ['dark','ダーク',3,1,'enemy','damage',16,'闇'],['curse','カース',3,2,'enemyGroup','curse',3,'闇'],['drain','ドレイン',3,3,'enemy','drain',30,'闇'],['darkWave','ダークウェーブ',3,4,'enemyGroup','damage',35,'闇'],['bloodSword','ブラッドソード',3,5,'ally','blood',10,'闇'],['soulDrain','ソウルドレイン',3,6,'enemyGroup','drain',45,'闇'],['apocalypse','アポカリプス',3,7,'allEnemies','damage',85,'闇']
 ];
-spellDefinitions.splice(0,spellDefinitions.length,...spellRows.map(([id,name,school,level,target,effect,power,element])=>({id,name,school:magicSchools[school],level,target,effect,power,element,success:['sleep','blind','silence','paralysis','curse','death'].includes(effect)?(effect==='death'?.4:.75):1,scenes:['map','teleport'].includes(effect)?['explore']:['heal','curePoison','cureParalysis','recovery','revive','miracle'].includes(effect)?['battle','explore']:['battle'],duration:effect==='summon'?4:['ac','attack','haste','resist','blood'].includes(effect)?5:3,cost:1,description:name+'：'+({damage:'属性攻撃',holy:'光属性攻撃。不死系には威力2倍',drain:'攻撃して使用者のHPを吸収回復',sleep:'敵1グループを眠らせる',heal:'HPを回復',revive:'死亡者を蘇生（失敗で灰化）',miracle:'全員のHP・状態を回復し死亡者を蘇生判定',summon:'使い魔を4ターン召喚。1人1体まで',teleport:'マップで選択した同じ階の探索済みの安全なマスへ転移',map:'周囲5×5の通路を記録',recovery:'石化・麻痺・毒などを解除',curePoison:'毒を解除',cureParalysis:'麻痺を解除',ac:'ACを低下',attack:'攻撃力を上昇',haste:'素早さを上昇',resist:'属性ダメージを軽減',blood:'攻撃力上昇・与ダメージの一部を吸収',curse:'敵のACを上昇',blind:'命中率を低下',silence:'魔法を封印',paralysis:'麻痺させる',death:'即死判定'}[effect]||effect)})));
+spellDefinitions.splice(0,spellDefinitions.length,...spellRows.map(([id,name,school,level,target,effect,power,element])=>({id,name,school:magicSchools[school],level,target,effect,power,element,success:['sleep','blind','silence','paralysis','curse','death'].includes(effect)?(effect==='death'?.4:.75):1,scenes:['map','teleport'].includes(effect)?['explore']:['heal','curePoison','cureParalysis','recovery','revive','miracle'].includes(effect)?['battle','explore']:['battle'],duration:effect==='summon'?4:['ac','attack','haste','resist','blood'].includes(effect)?5:3,cost:1,description:name+'：'+({damage:'属性攻撃',holy:'光属性攻撃。不死系には威力2倍',drain:'攻撃して使用者のHPを吸収回復',sleep:'敵1グループを眠らせる',heal:'HPを回復',revive:'死亡者を蘇生（失敗で灰化）',miracle:'全員のHP・状態を回復し死亡者を蘇生判定',summon:'使い魔を4ターン召喚。1人1体まで',teleport:'階層とマップを選び、探索済みの安全なマスへ転移',map:'周囲5×5の通路を記録',recovery:'石化・麻痺・毒などを解除',curePoison:'毒を解除',cureParalysis:'麻痺を解除',ac:'ACを低下',attack:'攻撃力を上昇',haste:'素早さを上昇',resist:'属性ダメージを軽減',blood:'攻撃力上昇・与ダメージの一部を吸収',curse:'敵のACを上昇',blind:'命中率を低下',silence:'魔法を封印',paralysis:'麻痺させる',death:'即死判定'}[effect]||effect)})));
 const oldMigrate=migrate;
 migrate=function(){oldMigrate();for(let p of state.roster){for(let s of spellDefinitions)if(unlockedMagicLevel(p.job,s.school,p.lv)>=s.level&&!p.spells.includes(s.id))p.spells.push(s.id)}};
 function knownSpells(p,scene){return spellDefinitions.filter(s=>p.spells.includes(s.id)&&s.scenes.includes(scene))}
@@ -114,7 +114,7 @@ function cure(p,all=false){if(['死亡','灰化','ロスト'].includes(p.status)
 function spellTargets(s,p,c,scene){if(s.target==='party')return team();if(s.target==='ally')return [hero(c.ally)||p];if(s.target==='map')return [p];if(!state.battle)return [];if(s.target==='allEnemies')return battleEnemies();let g=state.battle.groups[c.group||0];if(!g?.members.some(enemyAlive))g=state.battle.groups.find(g=>g.members.some(enemyAlive));return s.target==='enemyGroup'?(g?.members.filter(enemyAlive)||[]):(g?.members.filter(enemyAlive).slice(0,1)||[])}
 function castSpell(p,id,c={},scene='battle'){let s=spellDefinitions.find(s=>s.id===id);if(!s||!able(p)||!p.spells.includes(id)||!s.scenes.includes(scene)||p.effects.silence||p.magicRemaining[s.school][s.level-1]<s.cost){eventLog(p.name+'：その魔法は今は使えない。');return false}if(s.expedition272)return castExpedition272(p,s,scene);let targets=spellTargets(s,p,c,scene);if(!targets.length)return false;p.magicRemaining[s.school][s.level-1]-=s.cost;let stat=s.school==='僧侶系'?p.stats[2]:p.stats[1];eventLog(p.name+'は'+s.name+'を唱えた。');
  if(s.effect==='map'){let d=dungeonState();for(let y=d.y-2;y<=d.y+2;y++)for(let x=d.x-2;x<=d.x+2;x++)if(passage(d,x,y)&&!d.seen.includes(cellKey(x,y)))d.seen.push(cellKey(x,y));return true}
- if(s.effect==='teleport'){let d=dungeonState();if(!teleportAllowed275(d,c.destination)){p.magicRemaining[s.school][s.level-1]+=s.cost;eventLog('安全な転移先をマップから選択してください。');return false}const [x,y]=c.destination.split(',').map(Number);d.x=x;d.y=y;d.opened=[];state.autoRoute=null;markSeen(d);return true}
+ if(s.effect==='teleport'){if(!moveTeleport276(c.floor??(state.floor||1),c.destination)){p.magicRemaining[s.school][s.level-1]+=s.cost;eventLog('安全な転移先を階層とマップから選択してください。');return false}return true}
  if(s.effect==='summon'){p.summon={name:s.name,power:s.power,element:s.element,turns:s.duration};return true}
  for(let t of targets){let hostile=!state.roster.includes(t);if(hostile&&!enemyAlive(t))continue;if(!hostile&&t.stranded)continue;if(s.effect==='heal'){if(t.hp>0)t.hp=Math.min(t.maxHp,t.hp+s.power+Math.floor(stat/3));continue}
  if(['revive','miracle'].includes(s.effect)){if(t.status==='死亡'){if(chance(Math.min(.95,.55+p.stats[2]/50))){t.status='正常';t.hp=Math.max(1,Math.floor(t.maxHp/2))}else t.status='灰化'}if(s.effect==='miracle'&&t.hp>0){cure(t,true);t.hp=t.maxHp}continue}
@@ -284,7 +284,7 @@ rayMaze=function(d,x,y){let hit=previousRay(d,x,y);if(state.floor>1&&hit.t==='H'
 adjacentMaze=function(d,offset){let result=previousAdjacent(d,offset);if(state.floor>1&&result.label==='帰還ハシゴ')return {label:'壁',kind:'wall'};return result};
 const drawBeforeStairs=drawMaze;
 drawMaze=function(d){drawBeforeStairs(d);let cv=$('mazeCanvas');if(!cv)return;let context=cv.getContext('2d');if(!context?.fillText)return;if(tile(d.x,d.y)==='E'||tile(d.x,d.y)==='T'){context.save();context.fillStyle='#10131cbb';context.fillRect(100,240,280,60);context.fillStyle='#ecd19a';context.textAlign='center';context.font='bold 20px serif';context.fillText(tile(d.x,d.y)==='T'?'▼ 下り階段':state.floor>1?'▲ 上り階段':'▲ 街への帰還ハシゴ',240,278);context.restore()}};
-function fixedAt(d){let f=state.floor||1;if(d.x===17&&d.y===17)return {id:'boss'+f,enemies:[bossIds[f]],respawn:'never'};if(d.x===7&&d.y===7&&f===1)return {id:'1:7,7',enemies:['goblin'],respawn:'never'};if(d.x===13&&d.y===9&&f>1)return {id:'guardian'+f,enemies:[f===2?'wraith':'golemEnemy'],respawn:'entry'};return null}
+function fixedAt(d,f=state.floor||1){if(d.x===17&&d.y===17)return {id:'boss'+f,enemies:[bossIds[f]],respawn:'never'};if(d.x===7&&d.y===7&&f===1)return {id:'1:7,7',enemies:['goblin'],respawn:'never'};if(d.x===13&&d.y===9&&f>1)return {id:'guardian'+f,enemies:[f===2?'wraith':'golemEnemy'],respawn:'entry'};return null}
 const afterMoveBeforeFloors=afterMove;
 afterMove=function(d,before){if(d.steps===before)return;for(let p of team().filter(p=>p.effects.poison))hurt(p,1);if(partyDefeated()){wipeParty();return}if(rescueHere())return;if(tile(d.x,d.y)==='E')return;if(state.floor===2&&d.x===11&&d.y===11&&!state.story.secretChest&&!state.defeated.secretGuardian2){startBattle(['wraith'],'secretGuardian2');return}let fixed=fixedAt(d);if(fixed&&(fixed.id==='trainingGhost248'||!state.defeated[fixed.id])){if(fixed.id==='boss2'&&!state.story.puzzle){R.message='灰冠の王の結界がある。地下2階の座標6,10の碑文を調べてください。';return}startBattle(fixed.enemies,fixed.id);return}if(state.cooldown>0){state.cooldown--;return}let encounter=R.encounter[state.floor]*(team().some(p=>p.job==='狩人')?.85:1);if(chance(encounter)){let pool=enemies.filter(e=>e.floor===state.floor&&!e.boss&&!e.training248),weighted=pool.flatMap(e=>Array(e.weight||1).fill(e.id));let ids=Array.from({length:state.floor===1?1:1+dice(Math.min(3,state.floor))},()=>weighted[dice(weighted.length)]);startBattle(ids)}};
 const finishBeforeStory=finishBattle;
@@ -645,7 +645,7 @@ const migrate175=migrate;
 migrate=function(){migrate175();state.codex??={monsters:{},items:{}};state.codex.monsters??={};state.codex.items??={};state.story.unlocked=Math.max(state.story.unlocked,...Object.keys(state.story.reports).filter(k=>state.story.reports[k]).map(k=>Math.min(10,+k+1)),1);for(let p of state.roster){p.records175??={battles:0,kills:0,deaths:0,mastery:{}};p.records175.mastery??={};for(let it of [...p.inventory,...Object.values(p.equipment||{})].filter(Boolean))if(it.identified!==false&&itemDef(it))state.codex.items[it.id]=true}};
 // Separate catalog and progress are persisted only in the current save slot.
 const fixed175=fixedAt;
-fixedAt=function(d){let f=state.floor;if(f>=4&&d.x===13&&d.y===9)return {id:'guardian'+f,enemies:['deep'+f+'_0'],respawn:'entry'};return fixed175(d)};
+fixedAt=function(d,f=state.floor||1){if(f>=4&&d.x===13&&d.y===9)return {id:'guardian'+f,enemies:['deep'+f+'_0'],respawn:'entry'};return fixed175(d,f)};
 function drawRarity175(f){let x=R.random()*100,weights=[55,25,14,5,1];for(let i=0;i<weights.length;i++){if(x<weights[i])return i+1;x-=weights[i]}return 5}
 function loot175(f){let eligible=shopItems.filter(d=>d.floor?d.floor<=f:(!['cursedSword'].includes(d.id)||f>=1));let r=drawRarity175(f),pool=eligible.filter(d=>(d.rarity||1)===r);while(!pool.length&&r>1){r--;pool=eligible.filter(d=>(d.rarity||1)===r)}let d=pool[dice(pool.length)]||itemDef('potion');return {id:d.id,identified:false,cursed:false}}
 const chest175=createChest;
@@ -718,13 +718,13 @@ function build184(f){
 }
 for(let f=1;f<=10;f++){let built=build184(f);maps[f]=built.m;edges184[f]=built.edges;rooms180[f]=built.rooms;oneWay184[f]=built.one;features184[f]=built.features;special175[f]=built.features}
 const edge184=edgeDoor;
-edgeDoor=function(x,y,a,b){let f=state.floor||1;for(let [cx,cy,nx,ny] of edges184[f]||[]){if(x===cx&&y===cy&&a===nx&&b===ny||x===nx&&y===ny&&a===cx&&b===cy)return {t:tile(cx,cy),x:cx,y:cy,k:cellKey(cx,cy)}}return null};
+edgeDoor=function(x,y,a,b,f=state.floor||1){for(let [cx,cy,nx,ny] of edges184[f]||[]){if(x===cx&&y===cy&&a===nx&&b===ny||x===nx&&y===ny&&a===cx&&b===cy)return {t:maps[f]?.[cy]?.[cx]||'#',x:cx,y:cy,k:cellKey(cx,cy)}}return null};
 const allow184=edgeAllowed;
 edgeAllowed=function(d,x,y,a,b){let o=oneWay184[state.floor||1]?.[edgeKey184(x,y,a,b)];if(o&&cellKey(x,y)!==o.from)return false;return allow184(d,x,y,a,b)};
 const adjacent184=adjacentMaze;
 adjacentMaze=function(d,offset){let [dx,dy]=directions[(d.dir+offset+4)%4],a=d.x+dx,b=d.y+dy,o=oneWay184[state.floor||1]?.[edgeKey184(d.x,d.y,a,b)];if(o)return {label:cellKey(d.x,d.y)===o.from?'一方通行の扉':'逆方向には開かない扉',kind:'door'};return adjacent184(d,offset)};
 const fixed184=fixedAt;
-fixedAt=function(d){let old=fixed184(d);if(old)return old;return rooms180[state.floor||1]?.find(r=>r.x===d.x&&r.y===d.y)||null};
+fixedAt=function(d,f=state.floor||1){let old=fixed184(d,f);if(old)return old;return rooms180[f]?.find(r=>r.x===d.x&&r.y===d.y)||null};
 function nearest184(f,x,y){let m=maps[f]||maps[1],best=[1,1],dist=Infinity;for(let b=1;b<=17;b++)for(let a=1;a<=17;a++)if(m[b][a]!== '#'&&m[b][a]!=='S'&&Math.abs(a-x)+Math.abs(b-y)<dist){best=[a,b];dist=Math.abs(a-x)+Math.abs(b-y)}return best}
 const migrate184=migrate;
 migrate=function(){if(state.mazeRevision!==184){let f=Number.isInteger(state.floor)&&state.floor>=1&&state.floor<=10?state.floor:1;let done=new Set();function repair(d,f){if(!d||done.has(d))return;done.add(d);let [x,y]=nearest184(f,Number(d.x)||1,Number(d.y)||1);d.x=x;d.y=y;d.seen=[cellKey(x,y)];d.opened=[];d.discovered=[];d.unlocked=[];d.dir=Number.isInteger(d.dir)&&d.dir>=0&&d.dir<4?d.dir:1}repair(state.explore,f);for(let [k,d] of Object.entries(state.floors||{}))repair(d,+k);for(let r of state.rescues||[]){let [x,y]=nearest184(r.floor,r.x,r.y);r.x=x;r.y=y;for(let id of r.ids||[]){let p=hero(id);if(p?.stranded){p.stranded.x=x;p.stranded.y=y}}}state.autoRoute=null;state.mazeRevision=184}migrate184()};
@@ -1171,15 +1171,15 @@ function roomArchitecture236(m,oldEdges,rooms,one){
 }
 for(let f=1;f<=10;f++){const a=roomArchitecture236(maps[f],edges184[f],rooms180[f],oneWay184[f]);edges184[f]=a.edges;walls236[f]=a.walls}
 const edge236=edgeDoor;
-edgeDoor=function(x,y,a,b){const k=edgeKey184(x,y,a,b);if(walls236[state.floor||1]?.has(k))return {t:'#',x:a,y:b,k};const e=edge236(x,y,a,b);if(e&&e.t!=='S'&&e.t!=='L')e.t='D';return e};
+edgeDoor=function(x,y,a,b,f=state.floor||1){const k=edgeKey184(x,y,a,b);if(walls236[f]?.has(k))return {t:'#',x:a,y:b,k};const e=edge236(x,y,a,b,f);if(e&&e.t!=='S'&&e.t!=='L')e.t='D';return e};
 const adjacent236=adjacentMaze;
 adjacentMaze=function(d,offset){const [dx,dy]=directions[(d.dir+offset+4)%4];if(walls236[state.floor||1]?.has(edgeKey184(d.x,d.y,d.x+dx,d.y+dy)))return {label:'壁',kind:'wall'};return adjacent236(d,offset)};
 const map236=mazeMap;
-mazeMap=function(d){
- const f=state.floor||1,seen=new Set(d.seen),out=['<svg class="maze-map" viewBox="0 0 200 200" role="img" aria-label="探索済みマップ"><rect width="200" height="200" fill="#11131b"/>'];
- for(let y=0;y<20;y++)for(let x=0;x<20;x++){const k=cellKey(x,y),t=tile(x,y);if(!seen.has(k)||t==='#'||t==='S'&&!d.discovered.includes(k))continue;out.push('<rect x="'+x*10+'" y="'+y*10+'" width="10" height="10" fill="'+(t==='E'?'#bc9a60':t==='T'?'#8865ac':t==='K'?'#a0a773':'#736453')+'"/>');for(const [dx,dy] of directions){const a=x+dx,b=y+dy,e=edgeDoor(x,y,a,b);if(seen.has(cellKey(a,b))&&(a<x||b<y))continue;const wall=tile(a,b)==='#'||e?.t==='#'||e?.t==='S'&&!d.discovered.includes(e.k);if(!wall&&!e)continue;const cx=(x+.5+dx*.5)*10,cy=(y+.5+dy*.5)*10,len=wall?5:3.5;out.push('<path d="M'+(cx-Math.abs(dy)*len)+' '+(cy-Math.abs(dx)*len)+'L'+(cx+Math.abs(dy)*len)+' '+(cy+Math.abs(dx)*len)+'" stroke="'+(wall?'#171922':'#efb663')+'" stroke-width="'+(wall?1.4:2.6)+'"/>')}}
+mazeMap=function(d,f=state.floor||1,showPosition=true){
+ const floorTile=(x,y)=>maps[f]?.[y]?.[x]||'#',knownSecrets=d.discovered||[],seen=new Set(d.seen),out=['<svg class="maze-map" viewBox="0 0 200 200" role="img" aria-label="探索済みマップ"><rect width="200" height="200" fill="#11131b"/>'];
+ for(let y=0;y<20;y++)for(let x=0;x<20;x++){const k=cellKey(x,y),t=floorTile(x,y);if(!seen.has(k)||t==='#'||t==='S'&&!knownSecrets.includes(k))continue;out.push('<rect x="'+x*10+'" y="'+y*10+'" width="10" height="10" fill="'+(t==='E'?'#bc9a60':t==='T'?'#8865ac':t==='K'?'#a0a773':'#736453')+'"/>');for(const [dx,dy] of directions){const a=x+dx,b=y+dy,e=edgeDoor(x,y,a,b,f);if(seen.has(cellKey(a,b))&&(a<x||b<y))continue;const wall=floorTile(a,b)==='#'||e?.t==='#'||e?.t==='S'&&!knownSecrets.includes(e.k);if(!wall&&!e)continue;const cx=(x+.5+dx*.5)*10,cy=(y+.5+dy*.5)*10,len=wall?5:3.5;out.push('<path d="M'+(cx-Math.abs(dy)*len)+' '+(cy-Math.abs(dx)*len)+'L'+(cx+Math.abs(dy)*len)+' '+(cy+Math.abs(dx)*len)+'" stroke="'+(wall?'#171922':'#efb663')+'" stroke-width="'+(wall?1.4:2.6)+'"/>')}}
  for(const r of rooms180[f]||[])if(seen.has(cellKey(r.x,r.y))&&state.defeated[r.id])out.push('<circle cx="'+(r.x*10+5)+'" cy="'+(r.y*10+5)+'" r="2.5" fill="#8caaa0"/>');
- const [dx,dy]=directions[d.dir],cx=d.x*10+5,cy=d.y*10+5;out.push('<circle cx="'+cx+'" cy="'+cy+'" r="3.5" fill="#f8d28b"/><path d="M'+cx+' '+cy+'l'+dx*6+' '+dy*6+'" stroke="#fff" stroke-width="2"/></svg>');return out.join('');
+ if(showPosition){const [dx,dy]=directions[d.dir]||directions[1],cx=d.x*10+5,cy=d.y*10+5;out.push('<circle cx="'+cx+'" cy="'+cy+'" r="3.5" fill="#f8d28b"/><path d="M'+cx+' '+cy+'l'+dx*6+' '+dy*6+'" stroke="#fff" stroke-width="2"/>')}out.push('</svg>');return out.join('');
 };
 const migrate236=migrate;
 migrate=function(){migrate236();if(state.architectureRevision!==236){state.autoRoute=null;state.architectureRevision=236}};
@@ -1569,11 +1569,11 @@ function trainingLocation248(){
 }
 const trainingPlace248=trainingLocation248();
 const fixed248=fixedAt;
-fixedAt=function(d){if((state.floor||1)===1&&d.x===trainingPlace248.x&&d.y===trainingPlace248.y)return {id:'trainingGhost248',enemies:['trainingGhost248'],respawn:'repeat'};return fixed248(d)};
+fixedAt=function(d,f=state.floor||1){if(f===1&&d.x===trainingPlace248.x&&d.y===trainingPlace248.y)return {id:'trainingGhost248',enemies:['trainingGhost248'],respawn:'repeat'};return fixed248(d,f)};
 const explore248=exploreUI;
 exploreUI=function(){explore248.apply(this,arguments);if(view!=='explore'||state.floor!==1)return;const d=dungeonState(),panel=app.querySelector('.panel');if(!panel)return;const note=document.createElement('p');note.className='gold';note.textContent='修練の亡霊：座標 '+(trainingPlace248.x+1)+','+(trainingPlace248.y+1)+'（再訪で復活・経験値600）';panel.appendChild(note)};
 const map248=mazeMap;
-mazeMap=function(d){const html=map248(d);if((state.floor||1)!==1||!d.seen.includes(cellKey(trainingPlace248.x,trainingPlace248.y)))return html;return html.replace('</svg>','<circle cx="'+(trainingPlace248.x*10+5)+'" cy="'+(trainingPlace248.y*10+5)+'" r="3" fill="#bd83ed"><title>不滅の亡霊（修練）</title></circle></svg>')};
+mazeMap=function(d,f=state.floor||1,showPosition=true){const html=map248(d,f,showPosition);if(f!==1||!d.seen.includes(cellKey(trainingPlace248.x,trainingPlace248.y)))return html;return html.replace('</svg>','<circle cx="'+(trainingPlace248.x*10+5)+'" cy="'+(trainingPlace248.y*10+5)+'" r="3" fill="#bd83ed"><title>不滅の亡霊（修練）</title></circle></svg>')};
 
 
 /* Ver.2.49 — readable dungeon lighting, configurable and saved locally. */
@@ -1584,7 +1584,7 @@ exploreUI=function(){explore249.apply(this,arguments);if(view!=='explore')return
  $('mapLarge249').onclick=()=>{const old=$('mazeMapDialog249');if(old)old.remove();const dialog=document.createElement('dialog');dialog.id='mazeMapDialog249';dialog.className='map-dialog249';dialog.innerHTML='<h2>探索済みマップ</h2>'+mazeMap(dungeonState())+'<p>金：入口・階段 ／ 紫：階段・修練の亡霊 ／ 橙：扉 ／ 白い矢印：現在の向き</p><button type="button" class="primary">閉じる</button>';document.body.append(dialog);dialog.querySelector('button').onclick=()=>dialog.close();dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal()};
 };
 const map249=mazeMap;
-mazeMap=function(d){return map249(d).replaceAll('#736453','#a89d88').replaceAll('#171922','#292b34').replaceAll('#efb663','#ffbf59').replaceAll('#f8d28b','#fce15d')};
+mazeMap=function(d,f=state.floor||1,showPosition=true){return map249(d,f,showPosition).replaceAll('#736453','#a89d88').replaceAll('#171922','#292b34').replaceAll('#efb663','#ffbf59').replaceAll('#f8d28b','#fce15d')};
 
 const chest250=chestUI;
 chestUI=function(){chest250();const c=state.chest,sel=$('chestHero');if(view!=='chest'||!c||c.opened||c.triggered||c.disarmed||!sel)return;const note=document.createElement('p');note.className='muted trap-evasion259';note.setAttribute('role','status');sel.closest('label').after(note);const refresh=()=>{const p=hero(sel.value);note.textContent='罠発動時の回避率：'+Math.round(trapEvasion250(p,c)*100)+'%（全体罠は各冒険者ごとに判定）'};sel.addEventListener('change',refresh);refresh()};
@@ -2252,16 +2252,37 @@ adventureMenu=function(){camp272();if(view==='menu')showExpedition272(app.queryS
 const battle272=battleUI;
 battleUI=function(){battle272();if(view==='battle')showExpedition272(app.querySelector('.classic-battle-panel h2,.panel h2'))};
 
-/* Ver.2.75 — choose teleport destinations on the current-floor automap. */
-function teleportAllowed275(d,k){
- if(!d?.active||typeof k!=='string'||!/^\d{1,2},\d{1,2}$/.test(k)||!d.seen.includes(k)||k===cellKey(d.x,d.y))return false;
- const [x,y]=k.split(',').map(Number),t=tile(x,y),f=state.floor||1;
- if(x<0||y<0||x>=20||y>=20||t==='#'||t==='S'&&!d.discovered.includes(k))return false;
- const fixed=fixedAt({...d,x,y});
+/* Ver.2.76 — floor-aware teleport preview and atomic relocation. */
+function teleportFloor276(f){
+ const current=state.floor||1;
+ if(!Number.isInteger(f)||f<1||f>10||!maps[f]||f!==current&&f>(state.story?.unlocked||1))return null;
+ const d=f===current?state.explore:state.floors?.[f];
+ return d&&Array.isArray(d.seen)&&d.seen.length?d:null;
+}
+function teleportAllowed276(f,k){
+ const current=state.floor||1,d=teleportFloor276(f),origin=state.explore;
+ if(!origin?.active||!d||typeof k!=='string'||!/^\d{1,2},\d{1,2}$/.test(k)||!d.seen.includes(k)||f===current&&k===cellKey(origin.x,origin.y))return false;
+ const [x,y]=k.split(',').map(Number),t=maps[f]?.[y]?.[x]||'#';
+ if(x<0||y<0||x>=20||y>=20||t==='#'||t==='S'&&!(d.discovered||[]).includes(k))return false;
+ const fixed=fixedAt({...d,x,y},f);
  if(fixed&&(fixed.id==='trainingGhost248'||!state.defeated?.[fixed.id]))return false;
  const effect=special175[f]?.[k]||features184[f]?.[k];
  if(['warp','rotate','silence','dark'].includes(effect))return false;
  if(f===2&&x===11&&y===11&&!state.story?.secretChest&&!state.defeated?.secretGuardian2)return false;
+ return true;
+}
+function moveTeleport276(f,k){
+ if(state.battle||state.chest||!teleportAllowed276(f,k))return false;
+ const current=state.floor||1,source=state.explore,target=teleportFloor276(f),[x,y]=k.split(',').map(Number),dir=source.dir;
+ state.floors??={};source.opened=[];state.floors[current]=source;
+ if(f!==current){
+  // Use the saved map record, not changeFloor(), which places the party on a staircase.
+  source.active=false;state.floor=f;applyMap(f);state.explore=target;
+ }
+ target.x=x;target.y=y;target.dir=dir;target.active=true;target.opened=[];
+ if(!Array.isArray(target.discovered))target.discovered=[];
+ if(!Array.isArray(target.unlocked))target.unlocked=[];
+ state.floors[f]=target;state.autoRoute=null;markSeen(target);
  return true;
 }
 function openTeleport275(choice){
@@ -2270,34 +2291,44 @@ function openTeleport275(choice){
  if(!d.active||!caster||caster.stranded||!team().includes(caster)||!caster.spells.includes('teleport')||!spellUsable204(caster,spell))return;
  const old=$('teleportDialog275');if(old)return;
  const dialog=document.createElement('dialog');dialog.id='teleportDialog275';dialog.className='teleport-dialog275';dialog.setAttribute('aria-labelledby','teleportTitle275');
- dialog.innerHTML='<h2 id="teleportTitle275">テレポート・地下'+floor+'階</h2><p>移動するマスを選択してください。水色の枠が転移可能な場所です。</p><div class="teleport-scroll275"><div class="teleport-map275">'+mazeMap(d)+'</div></div><div class="teleport-legend275"><span>🟡 現在地</span><span>水色枠：転移可能</span><span>金：入口 ／ 紫：階段・亡霊</span></div><p id="teleportStatus275" role="status"></p><div class="row"><button type="button" id="teleportCancel275">キャンセル</button><button type="button" class="primary" id="teleportGo275" disabled>この場所へ転移（1回）</button></div>';
- const map=dialog.querySelector('.teleport-map275'),go=dialog.querySelector('#teleportGo275'),status=dialog.querySelector('#teleportStatus275');
+ const max=Math.min(10,Math.max(floor,state.story?.unlocked||1));
+ const options=Array.from({length:max},(_,i)=>i+1).map(f=>'<option value="'+f+'" '+(f===floor?'selected':'')+' '+(!teleportFloor276(f)?'disabled':'')+'>地下'+f+'階・'+esc(floorNames[f])+(f===floor?'（現在地）':!teleportFloor276(f)?'（未探索）':'')+'</option>').join('');
+ dialog.innerHTML='<h2 id="teleportTitle275">テレポート</h2><label class="teleport-floor276">転移先の階層<select id="teleportFloor276">'+options+'</select></label><p>探索済みの階層と、水色の枠のマスを選択してください。</p><div class="teleport-scroll275"><div class="teleport-map275"></div></div><div class="teleport-legend275"><span id="teleportPosition276">🟡 現在地</span><span>水色枠：転移可能</span><span>金：入口 ／ 紫：階段・亡霊</span></div><p id="teleportStatus275" role="status"></p><div class="row"><button type="button" id="teleportCancel275">キャンセル</button><button type="button" class="primary" id="teleportGo275" disabled>この場所へ転移（1回）</button></div>';
+ const map=dialog.querySelector('.teleport-map275'),go=dialog.querySelector('#teleportGo275'),status=dialog.querySelector('#teleportStatus275'),select=dialog.querySelector('#teleportFloor276'),scroll=dialog.querySelector('.teleport-scroll275');
  let chosen=null;
- for(const k of new Set(d.seen)){
-  if(!teleportAllowed275(d,k))continue;
-  const [x,y]=k.split(',').map(Number),btn=document.createElement('button');
-  btn.type='button';btn.className='teleport-cell275';btn.style.left=x*5+'%';btn.style.top=y*5+'%';
-  const t=tile(x,y);btn.setAttribute('aria-label',(t==='E'?'入口・':t==='T'?'階段・':'通路・')+'マップの'+(x+1)+'列 '+(y+1)+'行');btn.setAttribute('aria-pressed','false');
-  btn.onclick=()=>{chosen=k;for(const n of map.querySelectorAll('button'))n.setAttribute('aria-pressed',String(n===btn));go.disabled=false;status.textContent='転移先を選択しました。確定すると魔法を1回使用します。'};map.append(btn);
+ function render(){
+  const f=Number(select.value),target=teleportFloor276(f);chosen=null;go.disabled=true;
+  dialog.querySelector('#teleportPosition276').hidden=f!==floor;
+  map.innerHTML=target?mazeMap(target,f,f===floor):'';
+  if(!target){status.textContent='この階層は未探索です。';return}
+  for(const k of new Set(target.seen)){
+   if(!teleportAllowed276(f,k))continue;
+   const [x,y]=k.split(',').map(Number),btn=document.createElement('button');
+   btn.type='button';btn.className='teleport-cell275';btn.style.left=x*5+'%';btn.style.top=y*5+'%';
+   const t=maps[f][y][x];btn.setAttribute('aria-label',(t==='E'?'入口・':t==='T'?'階段・':'通路・')+'地下'+f+'階の'+(x+1)+'列 '+(y+1)+'行');btn.setAttribute('aria-pressed','false');
+   btn.onclick=()=>{chosen={floor:f,k};for(const n of map.querySelectorAll('button'))n.setAttribute('aria-pressed',String(n===btn));go.disabled=false;status.textContent='地下'+f+'階の転移先を選択しました。確定すると魔法を1回使用します。'};map.append(btn);
+  }
+  status.textContent=map.querySelector('button')?'地下'+f+'階の転移先を選択してください。':'この階に転移可能な場所はありません。';
+  scroll.scrollLeft=Math.max(0,(target.x+.5)*map.clientWidth/20-scroll.clientWidth/2);scroll.scrollTop=Math.max(0,(target.y+.5)*map.clientHeight/20-scroll.clientHeight/2);
  }
- status.textContent=map.querySelector('button')?'転移先を選択してください。':'現在、転移可能な場所はありません。';
+ select.onchange=render;
  dialog.querySelector('#teleportCancel275').onclick=()=>dialog.close();
  dialog.addEventListener('close',()=>dialog.remove(),{once:true});
  go.onclick=()=>{
   const p=hero(choice.caster),now=dungeonState();
-  if(view!=='menu'||saveBlocked||state.battle||state.chest||(state.floor||1)!==floor||cellKey(now.x,now.y)!==origin||!p||p.stranded||!team().includes(p)||!p.spells.includes('teleport')||!spellUsable204(p,spell)||!teleportAllowed275(now,chosen)){status.textContent='転移できません。キャンセルして選び直してください。';return}
+  if(view!=='menu'||saveBlocked||state.battle||state.chest||(state.floor||1)!==floor||cellKey(now.x,now.y)!==origin||!p||p.stranded||!team().includes(p)||!p.spells.includes('teleport')||!spellUsable204(p,spell)||!chosen||chosen.floor!==Number(select.value)||!teleportAllowed276(chosen.floor,chosen.k)){status.textContent='転移できません。キャンセルして選び直してください。';return}
   if(special175[floor]?.[cellKey(now.x,now.y)]==='silence'){status.textContent='魔法禁止区域のため魔法を使用できません。';return}
-  go.disabled=true;const result=atomic260(()=>{state.fieldMagicSelection179=choice;return castSpell(p,'teleport',{destination:chosen},'explore')});
+  go.disabled=true;const result=atomic260(()=>{state.fieldMagicSelection179=choice;return castSpell(p,'teleport',{floor:chosen.floor,destination:chosen.k},'explore')});
   if(!result.ok){go.disabled=false;status.textContent='転移できませんでした。魔法の使用回数は消費されていません。';return}
-  R.message='';dialog.close();exploreUI('テレポートで移動しました。');
+  R.message='';dialog.close();exploreUI('テレポートで地下'+chosen.floor+'階へ移動しました。');
  };
- document.body.append(dialog);dialog.showModal();dialog.querySelector('#teleportCancel275').focus();const scroll=dialog.querySelector('.teleport-scroll275');scroll.scrollLeft=Math.max(0,(d.x+.5)*map.clientWidth/20-scroll.clientWidth/2);scroll.scrollTop=Math.max(0,(d.y+.5)*map.clientHeight/20-scroll.clientHeight/2);
+ document.body.append(dialog);dialog.showModal();render();select.focus();
 }
 const camp275=adventureMenu;
 adventureMenu=function(){
  camp275();if(view!=='menu')return;
  const sel=$('fieldSpell'),caster=$('fieldCaster'),cast=$('fieldCast');if(!sel||!caster||!cast)return;
- const update=()=>{cast.textContent=sel.value==='teleport'?'マップから転移先を選ぶ':'選択した魔法を使う'};
+ const update=()=>{cast.textContent=sel.value==='teleport'?'階層・マップから転移先を選ぶ':'選択した魔法を使う'};
  sel.addEventListener('change',update);caster.addEventListener('change',update);update();
 };
 installMusic();boot145();
