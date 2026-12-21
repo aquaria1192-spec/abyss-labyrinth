@@ -906,7 +906,9 @@ createChest=function(force,b=null){let c=chest200(force,b),f=b?.floor||state.flo
 /* Ver.2.08 — dedicated monster portraits, with the previous atlas as fallback. */
 const portrait201=new Set(["giantSpider","gnome","rogue","ghoul","mummy","ghost","abyssDragon","cryptSpider","darkMage","deathKnight","gargoyle","hellhound","livingArmor","slime","viper","giantBeetle","revenant","boneArcher","minotaur","harpy","medusa","troll","basilisk","caveWorm","crystalBat","rockElemental","vampire","lich","boneDragon","banshee","fireGiant","salamanderEnemy","magmaSlime","infernalSorcerer","frostGiant","iceDragon","snowWolf","iceGolem","frostWitch","archDemon","succubus","devil","imp","demonGuard","chaosKnight","behemoth","chimera","voidEye","chaosElemental","greaterDemon","elderLich","warGod","abyssHydra","doomKnight","abyssWatcher"]);
 const sprite201=sprite;
-sprite=function(e){if(!portrait201.has(e.id))return sprite201(e);return sprite201(e).replace('</span></div>','</span><img class="monster-portrait201" src="./monsters/'+e.id+'.webp" alt="'+esc(e.name)+'" width="640" height="640" decoding="async" onerror="this.hidden=true"></div>')};
+// Ver.2.80: cave spiders have their own explicit spider artwork, even in battles saved before this fix.
+// The old generic beast atlas cell is a wolf; never display it when the portrait is unavailable.
+sprite=function(e){if(e.id==='deep4_1')return '<div class="monster-icon" style="background-image:none!important" role="img" aria-label="'+esc(e.name)+'"><span style="display:block!important">🕷</span><img class="monster-portrait201" src="./monsters/giantSpider.webp" alt="'+esc(e.name)+'" width="640" height="640" decoding="async" onerror="this.hidden=true"></div>';if(!portrait201.has(e.id))return sprite201(e);return sprite201(e).replace('</span></div>','</span><img class="monster-portrait201" src="./monsters/'+e.id+'.webp" alt="'+esc(e.name)+'" width="640" height="640" decoding="async" onerror="this.hidden=true"></div>')};
 
 /* Ver.2.04: keep original command IDs and turn execution, add spell book displays. */
 const battle204=battleUI;
