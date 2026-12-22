@@ -63,12 +63,66 @@ function enemyTactic281(e,hasTarget,round,roll){
  const chargeRate=e.magic||e.buffs?.charge281||e.boss&&round%3===2?0:e.boss?.08:/^swift/.test(e.role200||'')?.08:.10;
  return roll<guardRate?'guard':roll<guardRate+chargeRate?'charge':'attack';
 }
+/* Ver.2.87: choose a single action, without a second magic/breath roll.
+   Target and status-effect rolls are independent of choosing the action. */
+function enemyAction287(e,hasTarget,round,roll){
+ if(e.training248)return hasTarget?'attack':'wait';
+ // Keep scripted boss attacks on their existing three-turn cycle.
+ if(e.boss&&round%3===0){
+  if(e.pattern==='heavy')return 'bossHeavy';
+  if(e.pattern==='drain')return 'bossDrain';
+  if(e.pattern==='breath')return 'bossBreath';
+ }
+ if(e.buffs?.charge281?.turns>0)return hasTarget?'attack':'wait';
+ const role=e.role200||'',hasMagic=!!e.magic&&!e.effects?.silence;
+ const breath=newMonsterIds200.has(e.id)&&(role==='fire'||role==='ice');
+ if(breath){
+  if(hasTarget){
+   const b=hasMagic?.45:.60,m=hasMagic?.25:0;
+   if(roll<b)return 'breath';
+   if(roll<b+m)return 'magic';
+   return roll<.95?'attack':'guard';
+  }
+  const b=hasMagic?.50:.80,m=hasMagic?.35:0;
+  if(roll<b)return 'breath';
+  if(roll<b+m)return 'magic';
+  return roll<.90?'guard':'wait';
+ }
+ if(newMonsterIds200.has(e.id)&&role==='drain'&&hasTarget){
+  if(roll<.30)return 'drain';
+  return enemyTactic281(e,true,round,(roll-.30)/.70);
+ }
+ if(hasMagic){
+  const rate=hasTarget?(e.magic==='group'?.60:.70):.85;
+  if(roll<rate)return 'magic';
+  if(!hasTarget)return roll<.90?'guard':'wait';
+  return roll<rate+.05?'guard':'attack';
+ }
+ return enemyTactic281(e,hasTarget,round,roll);
+}
 function enemyTurn(e){
  if(!enemyAlive(e)||e.effects.sleep||e.status==='麻痺')return;
- const targets=enemyTargets278(e),b=state.battle,choice=enemyTactic281(e,targets.length>0,b.round,e.training248?0:R.random());
+ const targets=enemyTargets278(e),b=state.battle,choice=enemyAction287(e,targets.length>0,b.round,e.training248?0:R.random());
+ if(choice==='bossHeavy'){let p=living()[0];if(p){let n=Math.max(1,Math.floor(e.power*1.6));hurt(p,n);logBattle(e.name+'の重撃：'+p.name+'に'+n+'ダメージ')}return}
+ if(choice==='bossDrain'){let p=living()[dice(living().length)];if(p){hurt(p,10);e.hp=Math.min(e.hp+10,e.maxHp||190);setEffect(p,'poison',999);logBattle(e.name+'の呪いが生命を奪う。')}return}
+ if(choice==='bossBreath'){living().forEach(p=>hurt(p,Math.max(1,Math.floor(15*(1-(p.buffs.resist?.value||0))))));logBattle(e.name+'の息吹が全員を襲う。');return}
+ if(choice==='magic'){
+  const party=living(),affected=e.magic==='group'?party:[party[dice(party.length)]];
+  for(let p of affected.filter(Boolean)){let n=Math.max(1,Math.floor((e.power+4)*(1-(p.buffs.resist?.value||0))*(1-resistance244(p,'magicResist'))));hurt(p,n);if(e.inflict&&chance(.2))setEffect(p,e.inflict);logBattle(e.name+'の魔法 → '+p.name+'：'+n+'ダメージ')}
+  return;
+ }
+ if(choice==='breath'){
+  const party=living(),element=e.role200==='fire'?'火':'氷',affected=e.floor>=7?party:[party[dice(party.length)]];
+  for(let p of affected.filter(Boolean)){let n=Math.max(1,Math.floor((e.power+2)*(1-(p.buffs.resist?.value||0))*(1-resistance244(p,'elementResist',element))));hurt(p,n);logBattle(e.name+'の'+element+'の息吹：'+p.name+'に'+n+'ダメージ')}
+  return;
+ }
+ if(choice==='drain'){
+  const p=targets[dice(targets.length)];if(!p)return;
+  let before=p.hp,n=Math.max(1,Math.floor(e.power*.65));hurt(p,n);e.hp=Math.min(e.maxHp||e.hp,e.hp+Math.max(0,before-p.hp));logBattle(e.name+'の吸血：'+p.name+'に'+(before-p.hp)+'ダメージ');return;
+ }
  if(choice==='guard'){e.buffs??={};e.buffs.guard281={turns:1,value:.35};logBattle(e.name+'は防御の構えをとった（このターンの物理ダメージ軽減）。');return}
  if(choice==='charge'){e.buffs??={};e.buffs.charge281={turns:2,value:Math.max(1,Math.round(e.power*.35))};logBattle(e.name+'は力をためている。次の通常攻撃に注意！');return}
- if(!targets.length){logBattle(e.name+'：射程外のため通常攻撃できない。');return}
+ if(choice==='wait'||!targets.length){logBattle(e.name+'：射程外のため通常攻撃できない。');return}
  const p=targets[dice(targets.length)],charged=e.buffs?.charge281?.turns>0;
  let damage=physical(e,p,{enemy:true,defending:b.commands[p.id]?.type==='defend'});
  if(charged)delete e.buffs.charge281;
@@ -152,8 +206,6 @@ function castSpell(p,id,c={},scene='battle'){let s=spellDefinitions.find(s=>s.id
  else if(s.effect==='curse')t.ac+=s.power;
  else setEffect(t,s.effect,s.duration)
  }return true}
-const previousEnemyTurn=enemyTurn;
-enemyTurn=function(e){if(!enemyAlive(e)||e.effects.sleep||e.status==='麻痺')return;if(e.magic&&!e.effects.silence&&chance(enemyTargets278(e).length?(e.magic==='group'?.60:.75):.95)){let targets=e.magic==='group'?living():[living()[dice(living().length)]];for(let p of targets.filter(Boolean)){let n=Math.max(1,Math.floor((e.power+4)*(1-(p.buffs.resist?.value||0))*(1-resistance244(p,'magicResist'))));hurt(p,n);if(e.inflict&&chance(.2))setEffect(p,e.inflict);logBattle(e.name+'の魔法 → '+p.name+'：'+n+'ダメージ')}return}previousEnemyTurn(e)};
 const previousTick=tickEffects;
 tickEffects=function(){for(let p of team()){if(p.hp>0&&!['死亡','灰化','ロスト','石化'].includes(p.status)&&p.summon&&p.summon.turns>0){let e=battleEnemies()[0];if(e){let n=Math.floor(p.summon.power*(e.resist?.[p.summon.element]??1));e.hp=Math.max(0,e.hp-n);logBattle(p.summon.name+'が'+e.name+'に'+n+'ダメージ。')}if(--p.summon.turns<=0)p.summon=null}}previousTick();};
 const prevClearBuffs=clearBattleBuffs;
@@ -315,8 +367,6 @@ const afterMoveBeforeFloors=afterMove;
 afterMove=function(d,before){if(d.steps===before)return;for(let p of team().filter(p=>p.effects.poison))hurt(p,1);if(partyDefeated()){wipeParty();return}if(rescueHere())return;if(tile(d.x,d.y)==='E')return;if(state.floor===2&&d.x===11&&d.y===11&&!state.story.secretChest&&!state.defeated.secretGuardian2){startBattle(['wraith'],'secretGuardian2');return}let fixed=fixedAt(d);if(fixed&&(fixed.id==='trainingGhost248'||!state.defeated[fixed.id])){if(fixed.id==='boss2'&&!state.story.puzzle){R.message='灰冠の王の結界がある。地下2階の座標6,10の碑文を調べてください。';return}startBattle(fixed.enemies,fixed.id);return}if(state.cooldown>0){state.cooldown--;return}let encounter=R.encounter[state.floor]*(team().some(p=>p.job==='狩人')?.85:1);if(chance(encounter)){let pool=enemies.filter(e=>e.floor===state.floor&&!e.boss&&!e.training248),weighted=pool.flatMap(e=>Array(e.weight||1).fill(e.id));let ids=Array.from({length:state.floor===1?1:1+dice(Math.min(3,state.floor))},()=>weighted[dice(weighted.length)]);startBattle(ids)}};
 const finishBeforeStory=finishBattle;
 finishBattle=function(){return finishBeforeStory()};
-const enemyBeforeBoss=enemyTurn;
-enemyTurn=function(e){if(e.boss&&enemyAlive(e)&&!e.effects.sleep&&e.status!=='麻痺'){let b=state.battle;if(b.round%3===0){if(e.pattern==='heavy'){let p=living()[0];if(p){let n=Math.max(1,Math.floor(e.power*1.6));hurt(p,n);logBattle(e.name+'の重撃：'+p.name+'に'+n+'ダメージ')}return}if(e.pattern==='drain'){let p=living()[dice(living().length)];if(p){hurt(p,10);e.hp=Math.min(e.hp+10,e.maxHp||190);setEffect(p,'poison',999);logBattle(e.name+'の呪いが生命を奪う。')}return}if(e.pattern==='breath'){living().forEach(p=>hurt(p,Math.max(1,Math.floor(15*(1-(p.buffs.resist?.value||0))))));logBattle(e.name+'の息吹が全員を襲う。');return}}}enemyBeforeBoss(e)};
 const makeBeforeBoss=makeEncounter;
 makeEncounter=function(ids){let groups=makeBeforeBoss(ids);for(let e of groups.flatMap(g=>g.members))e.maxHp=e.hp;return groups};
 const actionBeforePuzzle=mazeAction;
@@ -900,8 +950,6 @@ const monsterRows200={
 };
 const newMonsterIds200=new Set();
 for(let [floor,rows] of Object.entries(monsterRows200)){let f=+floor,pool=enemies.filter(e=>e.floor===f&&!e.boss),avg=k=>pool.reduce((n,e)=>n+(e[k]||0),0)/pool.length;for(let [id,name,role,spriteIndex,weak] of rows){let guard=role.startsWith('guard'),heavy=role.startsWith('heavy'),fast=role.startsWith('swift'),undead=role.toLowerCase().includes('undead')||role==='drain',mage=role.startsWith('mage')||['fire','ice'].includes(role),strong=heavy||guard||mage||role==='stone',inflict=role==='poison'?'poison':role==='stone'?'stone':role.startsWith('silence')?'silence':role==='confuse'?'confuse':role==='drain'?'poison':null,round=(v)=>Math.max(1,Math.round(v));let def={id,name,floor:f,hp:round(avg('hp')*(guard?1.30:heavy?1.2:fast?.78:mage?.86:1)),power:round(avg('power')*(heavy?1.28:fast?.87:mage?1.08:1)),ac:Math.round(avg('ac'))-(guard?2:0),speed:round(avg('speed')*(fast?1.3:guard?.8:1)),xp:round(avg('xp')*(strong?1.25:fast?.85:1.05)),gold:round(avg('gold')*(strong?1.2:1)),sprite:spriteIndex,max:fast?4:2,weight:strong?1:2,defense:guard?2:0,undead,boss:false,resist:{[weak]:1.4},role200:role,magic:mage?(f>=6&&role.startsWith('mage')?'group':'single'):undefined,inflict:inflict||undefined};if(role==='fire')def.resist['火']=.45;if(role==='ice')def.resist['氷']=.45;if(undead){def.resist['闇']=.5;def.resist['光']=1.5}enemies.push(def);newMonsterIds200.add(id)}}
-const specialEnemy200=enemyTurn;
-enemyTurn=function(e){if(!newMonsterIds200.has(e.id)||!enemyAlive(e)||e.effects.sleep||e.status==='麻痺'||e.buffs?.charge281?.turns>0)return specialEnemy200(e);let role=e.role200||'',p=living()[dice(living().length)];if(!p)return;if(role==='drain'&&enemyTargets278(e).length&&chance(.30)){const targets=enemyTargets278(e);p=targets[dice(targets.length)];let before=p.hp,n=Math.max(1,Math.floor(e.power*.65));hurt(p,n);e.hp=Math.min(e.maxHp||e.hp,e.hp+Math.max(0,before-p.hp));logBattle(e.name+'の吸血：'+p.name+'に'+(before-p.hp)+'ダメージ');return}if((role==='fire'||role==='ice')&&chance(enemyTargets278(e).length?.60:.95)){let element=role==='fire'?'火':'氷',targets=e.floor>=7?living():[p];for(let q of targets){let n=Math.max(1,Math.floor((e.power+2)*(1-(q.buffs.resist?.value||0))*(1-resistance244(q,'elementResist',element))));hurt(q,n);logBattle(e.name+'の'+element+'の息吹：'+q.name+'に'+n+'ダメージ')}return}return specialEnemy200(e)};
 // Signature gear is only drawn from a chest won against its designated enemy.
 // Each floor has one signature item, available through normal identification.
 const signatures200=[
