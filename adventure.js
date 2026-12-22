@@ -57,9 +57,9 @@ function enemyTargets278(e,groups=state.battle.groups,candidates=living()){
 /* Ver.2.81: enemies choose appropriate non-basic actions without changing reach or encounter size. */
 function enemyTactic281(e,hasTarget,round,roll){
  if(e.training248)return hasTarget?'attack':'wait';
- if(!hasTarget)return roll<.55?'guard':'wait';
+ if(!hasTarget)return roll<.05?'guard':'wait';
  if(e.buffs?.charge281?.turns>0)return 'attack';
- const guardRate=e.boss?.08:(/^guard/.test(e.role200||'')||e.defense>=2)?.17:.10;
+ const guardRate=e.boss?.08:(/^guard/.test(e.role200||'')||e.defense>=2)?.17:.05;
  const chargeRate=e.magic||e.buffs?.charge281||e.boss&&round%3===2?0:e.boss?.08:/^swift/.test(e.role200||'')?.08:.10;
  return roll<guardRate?'guard':roll<guardRate+chargeRate?'charge':'attack';
 }
@@ -153,7 +153,7 @@ function castSpell(p,id,c={},scene='battle'){let s=spellDefinitions.find(s=>s.id
  else setEffect(t,s.effect,s.duration)
  }return true}
 const previousEnemyTurn=enemyTurn;
-enemyTurn=function(e){if(!enemyAlive(e)||e.effects.sleep||e.status==='麻痺')return;if(e.magic&&!e.effects.silence&&chance(e.magic==='group'?.40:.45)){let targets=e.magic==='group'?living():[living()[dice(living().length)]];for(let p of targets.filter(Boolean)){let n=Math.max(1,Math.floor((e.power+4)*(1-(p.buffs.resist?.value||0))*(1-resistance244(p,'magicResist'))));hurt(p,n);if(e.inflict&&chance(.2))setEffect(p,e.inflict);logBattle(e.name+'の魔法 → '+p.name+'：'+n+'ダメージ')}return}previousEnemyTurn(e)};
+enemyTurn=function(e){if(!enemyAlive(e)||e.effects.sleep||e.status==='麻痺')return;if(e.magic&&!e.effects.silence&&chance(enemyTargets278(e).length?(e.magic==='group'?.60:.75):.95)){let targets=e.magic==='group'?living():[living()[dice(living().length)]];for(let p of targets.filter(Boolean)){let n=Math.max(1,Math.floor((e.power+4)*(1-(p.buffs.resist?.value||0))*(1-resistance244(p,'magicResist'))));hurt(p,n);if(e.inflict&&chance(.2))setEffect(p,e.inflict);logBattle(e.name+'の魔法 → '+p.name+'：'+n+'ダメージ')}return}previousEnemyTurn(e)};
 const previousTick=tickEffects;
 tickEffects=function(){for(let p of team()){if(p.hp>0&&!['死亡','灰化','ロスト','石化'].includes(p.status)&&p.summon&&p.summon.turns>0){let e=battleEnemies()[0];if(e){let n=Math.floor(p.summon.power*(e.resist?.[p.summon.element]??1));e.hp=Math.max(0,e.hp-n);logBattle(p.summon.name+'が'+e.name+'に'+n+'ダメージ。')}if(--p.summon.turns<=0)p.summon=null}}previousTick();};
 const prevClearBuffs=clearBattleBuffs;
@@ -901,7 +901,7 @@ const monsterRows200={
 const newMonsterIds200=new Set();
 for(let [floor,rows] of Object.entries(monsterRows200)){let f=+floor,pool=enemies.filter(e=>e.floor===f&&!e.boss),avg=k=>pool.reduce((n,e)=>n+(e[k]||0),0)/pool.length;for(let [id,name,role,spriteIndex,weak] of rows){let guard=role.startsWith('guard'),heavy=role.startsWith('heavy'),fast=role.startsWith('swift'),undead=role.toLowerCase().includes('undead')||role==='drain',mage=role.startsWith('mage')||['fire','ice'].includes(role),strong=heavy||guard||mage||role==='stone',inflict=role==='poison'?'poison':role==='stone'?'stone':role.startsWith('silence')?'silence':role==='confuse'?'confuse':role==='drain'?'poison':null,round=(v)=>Math.max(1,Math.round(v));let def={id,name,floor:f,hp:round(avg('hp')*(guard?1.30:heavy?1.2:fast?.78:mage?.86:1)),power:round(avg('power')*(heavy?1.28:fast?.87:mage?1.08:1)),ac:Math.round(avg('ac'))-(guard?2:0),speed:round(avg('speed')*(fast?1.3:guard?.8:1)),xp:round(avg('xp')*(strong?1.25:fast?.85:1.05)),gold:round(avg('gold')*(strong?1.2:1)),sprite:spriteIndex,max:fast?4:2,weight:strong?1:2,defense:guard?2:0,undead,boss:false,resist:{[weak]:1.4},role200:role,magic:mage?(f>=6&&role.startsWith('mage')?'group':'single'):undefined,inflict:inflict||undefined};if(role==='fire')def.resist['火']=.45;if(role==='ice')def.resist['氷']=.45;if(undead){def.resist['闇']=.5;def.resist['光']=1.5}enemies.push(def);newMonsterIds200.add(id)}}
 const specialEnemy200=enemyTurn;
-enemyTurn=function(e){if(!newMonsterIds200.has(e.id)||!enemyAlive(e)||e.effects.sleep||e.status==='麻痺'||e.buffs?.charge281?.turns>0)return specialEnemy200(e);let role=e.role200||'',p=living()[dice(living().length)];if(!p)return;if(role==='drain'&&enemyTargets278(e).length&&chance(.30)){const targets=enemyTargets278(e);p=targets[dice(targets.length)];let before=p.hp,n=Math.max(1,Math.floor(e.power*.65));hurt(p,n);e.hp=Math.min(e.maxHp||e.hp,e.hp+Math.max(0,before-p.hp));logBattle(e.name+'の吸血：'+p.name+'に'+(before-p.hp)+'ダメージ');return}if((role==='fire'||role==='ice')&&!e.effects.silence&&chance(e.floor>=7?.34:.38)){let element=role==='fire'?'火':'氷',targets=e.floor>=7?living():[p];for(let q of targets){let n=Math.max(1,Math.floor((e.power+2)*(1-(q.buffs.resist?.value||0))*(1-resistance244(q,'elementResist',element))));hurt(q,n);logBattle(e.name+'の'+element+'の息吹：'+q.name+'に'+n+'ダメージ')}return}return specialEnemy200(e)};
+enemyTurn=function(e){if(!newMonsterIds200.has(e.id)||!enemyAlive(e)||e.effects.sleep||e.status==='麻痺'||e.buffs?.charge281?.turns>0)return specialEnemy200(e);let role=e.role200||'',p=living()[dice(living().length)];if(!p)return;if(role==='drain'&&enemyTargets278(e).length&&chance(.30)){const targets=enemyTargets278(e);p=targets[dice(targets.length)];let before=p.hp,n=Math.max(1,Math.floor(e.power*.65));hurt(p,n);e.hp=Math.min(e.maxHp||e.hp,e.hp+Math.max(0,before-p.hp));logBattle(e.name+'の吸血：'+p.name+'に'+(before-p.hp)+'ダメージ');return}if((role==='fire'||role==='ice')&&chance(enemyTargets278(e).length?.60:.95)){let element=role==='fire'?'火':'氷',targets=e.floor>=7?living():[p];for(let q of targets){let n=Math.max(1,Math.floor((e.power+2)*(1-(q.buffs.resist?.value||0))*(1-resistance244(q,'elementResist',element))));hurt(q,n);logBattle(e.name+'の'+element+'の息吹：'+q.name+'に'+n+'ダメージ')}return}return specialEnemy200(e)};
 // Signature gear is only drawn from a chest won against its designated enemy.
 // Each floor has one signature item, available through normal identification.
 const signatures200=[
@@ -1496,6 +1496,14 @@ const specialGear244={
  g243a_amulet_10:{statusResist:{poison:.50,sleep:.50,paralysis:.50,stone:.50,silence:.50,confuse:.50,blind:.50}}
 };
 for(const [id,effect] of Object.entries(specialGear244)){const d=itemDef(id);if(d)d.special244=effect}
+/* Ver.2.86: equipment magic resistance, preserving existing special effects. */
+for(const d of addedGear243){
+ const m=/^g243a_(.+)_(\d+)$/.exec(d.id);if(!m)continue;
+ const f=Number(m[2]),kind=m[1];
+ const rate=kind==='cloth'?Math.min(.30,.05+f*.025):/hood|helm|glove|gauntlet|boot/.test(kind)?Math.min(.15,f*.015):/ring|amulet/.test(kind)?Math.min(.25,f*.025):/shield|buckler|tower/.test(kind)?Math.min(.20,f*.02):Math.min(.15,f*.015);
+ d.special244={...d.special244,magicResist:Math.max(d.special244?.magicResist||0,Math.round(rate*100)/100)};
+}
+for(const id of ['fireGiantArmor','behemothArmor']){const d=itemDef(id);if(d)d.special244={...d.special244,magicResist:Math.max(d.special244?.magicResist||0,.20)}}
 /* Ver.2.45: weapon-based vital strikes, independent of ninja's innate skill. */
 const vitalRates245={"spiderDagger":0.03,"vampireBlade":0.05,"demonBlade":0.08,"g243w_rapier_4":0.04,"g243w_katana_6":0.06,"g243w_knife_8":0.08,"g243w_katana_10":0.1,"g243w_knife_10":0.12,"g243w_claw_10":0.07};
 for(const [id,rate] of Object.entries(vitalRates245)){const d=itemDef(id);if(d?.slot==='weapon')d.special244={...d.special244,vitalRate:rate}}
